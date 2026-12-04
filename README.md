@@ -91,6 +91,12 @@ All the planned features are built and tested: inventory, combat helper, 0 HP ru
 - Second damage rolls for more spells
 - An Extra Attack counter
 
+## License
+
+The app's code is released under the [MIT License](LICENSE): you're free to use, copy, change and share it, as long as you keep the copyright and license notice.
+
+The rules content keeps its own licences. SRD 5.1 material is under CC-BY-4.0, and the 5e-bits SRD JSON data is under the MIT licence in `Dev tools/srd/LICENSE.md`. Both are credited below.
+
 ## Credits
 
 This work includes material from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC, available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License (https://creativecommons.org/licenses/by/4.0/legalcode). The SRD JSON data comes from the 5e-bits project (see `Dev tools/srd/LICENSE.md`).
