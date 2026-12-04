@@ -1,0 +1,1468 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D&amp;D 5e Tracker</title>
+<style>
+:root{
+  --bg:#14110f; --panel:#1f1a17; --panel2:#2a231f; --line:#3d332c; --text:#ece3d6; --muted:#a8998a;
+  --accent:#b8342a; --gold:#d4a24c; --good:#5fae6b; --bad:#d9534f; --r:10px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important} /* panels with their own display rule still hide */
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:14px/1.4 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column}
+h1,h3,.name{font-family:Georgia,"Times New Roman",serif}
+h3{margin:0 0 8px;font-size:15px;color:var(--gold);letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:center;justify-content:space-between;gap:8px}
+button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}
+button:hover{border-color:var(--gold)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);font-weight:600}
+button.good{border-color:var(--good);color:var(--good)}
+button.bad{border-color:var(--bad);color:var(--bad)}
+button.small{padding:2px 8px;font-size:12px}
+input,select,textarea{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 6px;width:100%;min-width:0}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
+button:focus-visible,summary:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0 2px rgba(212,162,76,.45)}
+input[type=number]{text-align:center}
+input[type=checkbox]{width:auto;accent-color:var(--accent)}
+textarea{resize:vertical;min-height:80px}
+
+header{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{margin:0 12px 0 0;font-size:20px;color:var(--gold)}
+header select{width:auto;min-width:220px}
+header .spacer{flex:1}
+.undo-grp{display:inline-flex;white-space:nowrap}.undo-grp button{padding:4px 9px}.undo-grp button:first-child{border-radius:6px 0 0 6px}.undo-grp button:last-child{border-radius:0 6px 6px 0;border-left:none}
+
+main{flex:1;display:grid;grid-template-columns:1fr 340px;min-height:0}
+#sheet{overflow:auto;padding:14px}
+aside{overflow:auto;padding:14px;background:var(--panel);border-left:1px solid var(--line)}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:12px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+.f{display:flex;flex-direction:column;gap:2px}
+.f>span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.grid{display:grid;gap:8px}
+.ident-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.name{font-size:24px;font-weight:bold;background:transparent;border:none;border-bottom:1px solid var(--line);border-radius:0;padding:2px 0;margin-bottom:10px;color:var(--gold)}
+.hint{font-size:12px;color:var(--muted)}
+
+.abils{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.abil{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px;text-align:center;display:flex;flex-direction:column;gap:4px;align-items:center}
+.abil .lbl{font-size:11px;color:var(--muted);letter-spacing:.08em}
+.abil .mod{font-size:22px;font-weight:bold;width:100%;padding:0}
+.abil input{width:56px;padding:2px}
+
+.rows .row{display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px solid #2a231f}
+.rows .row:last-child{border-bottom:none}
+.rows .row .nm{flex:1}
+.rows .row .nm small{color:var(--muted)}
+.bonus{min-width:46px;padding:1px 6px;font-weight:600}
+.pipbtn{width:24px;padding:0;border:none;background:none;color:var(--gold);font-size:15px}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px;text-align:center;display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center}
+.stat .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.stat .big{font-size:20px;font-weight:bold}
+.stat input{width:64px;font-size:18px;font-weight:bold;padding:1px}
+.stat button.big{padding:0 10px}
+
+.hpbar{height:10px;background:var(--panel2);border-radius:6px;overflow:hidden;margin-bottom:8px;border:1px solid var(--line)}
+.hpbar>div{height:100%;background:linear-gradient(90deg,var(--accent),#e0604f);transition:width .3s}
+.hpctl{display:flex;gap:6px;margin-top:8px}
+.empty-state{max-width:640px}.empty-state p{margin:8px 0}
+.insp{display:flex;align-items:center;gap:3px}.insp input{width:44px;font-size:18px;font-weight:bold;padding:1px}.insp button{padding:0 7px}
+.hpctl input{flex:1}
+.crit-chk{display:flex;align-items:center;gap:3px;white-space:nowrap}
+.down-line{background:rgba(217,83,79,.1);border-left:3px solid var(--bad);padding:4px 8px;border-radius:4px;margin-top:8px;font-size:12.5px}
+.down-line.stable{background:rgba(95,174,107,.12);border-left-color:var(--good)}
+.down-line button,.fx-line button{margin-left:6px}
+
+.pips{display:inline-flex;gap:4px;flex-wrap:wrap}
+.pip{width:16px;height:16px;border-radius:50%;padding:0;border:2px solid var(--gold);background:transparent}
+.pip.used{background:var(--panel2);border-color:var(--line)}
+.pip.on{background:var(--gold)}
+.pip.fail.on{background:var(--bad);border-color:var(--bad)}
+.pip.fail{border-color:var(--bad)}
+.ds{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;margin-top:8px}
+
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.chip{font-size:12px;padding:2px 8px;border-radius:12px}
+.chip.on{background:var(--accent);border-color:var(--accent)}
+
+.atk{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px;display:flex;flex-direction:column;gap:6px}
+.atk .r{display:flex;gap:6px;align-items:center}
+.atk .r>*{flex:1}
+.atk .r>.fit{flex:0 0 auto}
+.atk .rolls button{flex:1}
+
+.slot{display:flex;align-items:center;gap:8px;padding:2px 0}
+.slot .lvl{width:20px;color:var(--gold);font-weight:bold;text-align:right}
+.slot input{width:46px;flex:0 0 46px}
+
+/* dice panel */
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:12px}
+.modes button.on{background:var(--accent);border-color:var(--accent);font-weight:600}
+.dicegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.die{position:relative;background:none;border:none;padding:0;height:66px;display:flex;align-items:center;justify-content:center}
+.die .shape{width:56px;height:56px;background:linear-gradient(160deg,#c94a3d,#7d1f17);display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:14px;color:#fff;text-shadow:0 1px 2px #000;transition:transform .1s}
+.die:hover .shape{transform:scale(1.08);filter:brightness(1.15)}
+.die:active .shape{transform:scale(.95)}
+.die .badge{position:absolute;top:0;right:4px;background:var(--gold);color:#000;border-radius:10px;font-size:12px;font-weight:bold;padding:0 6px;display:none}
+.die .badge.show{display:block}
+.s4{clip-path:polygon(50% 4%,97% 92%,3% 92%);padding-top:16px}
+.s6{border-radius:8px;width:48px!important;height:48px!important}
+.s8{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.s10{clip-path:polygon(50% 0,100% 42%,50% 100%,0 42%)}
+.s12{clip-path:polygon(50% 0,100% 38%,81% 100%,19% 100%,0 38%);padding-top:6px}
+.s20{clip-path:polygon(50% 0,96% 25%,96% 75%,50% 100%,4% 75%,4% 25%)}
+.s100{clip-path:polygon(50% 0,100% 42%,50% 100%,0 42%);background:linear-gradient(160deg,var(--gold),#7a5a1c)!important}
+.pool{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px}
+.pool #poolText{font-size:16px;font-weight:600;min-height:22px;word-break:break-all}
+.pool .r{display:flex;gap:6px;align-items:center;margin-top:6px}
+.pool .r input{width:70px}
+.pool .r button{flex:1}
+.notation{display:flex;gap:6px;margin:10px 0 14px}
+
+#log .entry{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:8px;padding:6px 10px;margin-bottom:6px}
+#log .entry .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#log .entry .lbl{font-weight:600}
+#log .entry .lbl em{font-style:normal;font-size:11px;color:var(--gold);border:1px solid var(--gold);border-radius:4px;padding:0 4px;margin-left:4px}
+#log .entry .total{font-size:20px;font-weight:bold;color:var(--gold)}
+#log .entry .detail{font-size:12px;color:var(--muted);word-break:break-word}
+#log .entry .detail b.hi{color:var(--good)}
+#log .entry .detail b.lo{color:var(--bad)}
+#log .entry .detail s{opacity:.6}
+#log .entry:first-child{border-left-color:var(--gold);animation:pop .35s ease-out}
+#log .entry:first-child .total{font-size:32px}
+#log .entry.crit{border-left-color:var(--good)}
+#log .entry.crit .total{color:var(--good)}
+#log .entry.fumble{border-left-color:var(--bad)}
+#log .entry.fumble .total{color:var(--bad)}
+@keyframes pop{0%{transform:scale(.92);opacity:.3}100%{transform:none;opacity:1}}
+
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--gold);padding:8px 16px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast.show{opacity:1}
+
+@media (max-width:1300px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}.ident-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){main{grid-template-columns:1fr;overflow:auto}#sheet{overflow:visible}.cols{grid-template-columns:1fr}
+  /* dice panel becomes a sheet that slides up from the 🎲 button */
+  aside{display:none;position:fixed;left:0;right:0;bottom:0;max-height:75vh;overflow:auto;z-index:18;border-left:none;border-top:2px solid var(--gold);border-radius:14px 14px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.5)}
+  body.dice-open aside{display:block}}
+@media (max-width:600px){
+  header{padding:6px 8px;gap:6px}header h1{font-size:16px;margin-right:4px}header select{min-width:0;flex:1 1 60%}
+  header button{padding:4px 8px;font-size:13px}
+  #sheet{padding:8px}.card{padding:10px;margin-bottom:10px}
+  .ident-grid{grid-template-columns:1fr 1fr}
+  .classrow{grid-template-columns:1fr 1fr}
+  .name{font-size:20px}
+  .hpctl{flex-wrap:wrap}.hpctl input{flex:1 1 100%}}
+@media (pointer:coarse){input,select,textarea{font-size:16px}button{min-height:32px}button.small{min-height:28px}.pip{width:22px;height:22px}}
+@media (min-width:901px){#diceFab{display:none !important}}
+#diceFab{display:flex;position:fixed;right:16px;bottom:16px;z-index:19;width:56px;height:56px;border-radius:50%;font-size:26px;align-items:center;justify-content:center;background:var(--accent);border-color:var(--gold);box-shadow:0 4px 14px rgba(0,0,0,.5)}
+body.dice-open #diceFab{bottom:calc(75vh + 8px)}
+#rollPop{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:32;background:var(--panel2);border:2px solid var(--gold);border-radius:12px;padding:10px 18px;min-width:200px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.5);display:none}
+#rollPop.show{display:block}
+#rollPop .lbl{font-weight:600}#rollPop .lbl em{font-style:normal;font-size:11px;color:var(--gold)}
+#rollPop .total{font-size:36px;font-weight:bold;color:var(--gold)}#rollPop .total.hi{color:var(--good)}#rollPop .total.lo{color:var(--bad)}
+body.remote-device .local-only{display:none}
+/* class rows (multiclassing) */
+.classrows{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.classrow{display:grid;grid-template-columns:1.2fr 1.6fr auto 70px auto;gap:6px;align-items:center}
+.classrow .lv{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
+.classrow .lv input{width:56px}
+.classbtns{display:flex;gap:6px;align-items:center}
+.classbtns .spacer{flex:1}
+.lvlbtn.ready{background:var(--gold);color:#1a1410;border-color:var(--gold);font-weight:700;animation:lvlpulse 1.6s ease-in-out infinite}
+@keyframes lvlpulse{50%{box-shadow:0 0 0 5px rgba(212,162,76,.25)}}
+.hdrow{display:grid;grid-template-columns:40px 1fr auto auto;gap:8px;align-items:center;padding:3px 0}
+.hdrow input{width:52px}
+h3 > span{display:flex;gap:4px}
+
+/* conditions & exhaustion */
+.fx-note{font-size:11px;color:#f0b4b2}
+.fx-note:empty,.fx:empty,.fxstrip:empty{display:none}
+.fx{margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.fx-line{background:rgba(217,83,79,.1);border-left:3px solid var(--bad);padding:4px 8px;border-radius:4px}
+.fx-line.dead{background:var(--bad);color:#fff;font-weight:700}
+.fxstrip{position:sticky;top:-14px;z-index:5;margin:-14px -14px 12px;padding:6px 14px;background:#3a1e1c;border-bottom:1px solid var(--bad);font-size:13px}
+.fx-dis,.fx-adv,.fx-fail{position:relative}
+.fx-dis::after,.fx-adv::after,.fx-fail::after{position:absolute;top:-6px;right:-6px;font-size:10px;line-height:14px;width:14px;height:14px;border-radius:50%;color:#fff;text-align:center}
+.fx-dis::after{content:'▼';background:var(--bad)}
+.fx-adv::after{content:'▲';background:var(--good)}
+.fx-fail{text-decoration:line-through;opacity:.7}
+.fx-fail::after{content:'✗';background:var(--bad)}
+
+/* spellcasting per class */
+.casttbl{width:100%;border-collapse:collapse;font-size:13px}
+.casttbl th{font-size:11px;color:var(--muted);font-weight:normal;text-align:left}
+.casttbl td,.casttbl th{padding:3px 4px;border-bottom:1px solid var(--line)}
+.casttbl td.big{font-size:18px;font-weight:bold;color:var(--gold)}
+.pactlbl{width:46px;flex:0 0 46px;font-size:11px}
+.sbk-cls{font-size:10px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.sbk-row.unprepared .sbk-name{color:var(--muted)}
+</style>
+<link rel="stylesheet" href="wizard.css">
+</head>
+<body>
+<header>
+  <h1>&#9876; D&amp;D 5e Tracker</h1>
+  <select id="charSel" title="Switch character"></select>
+  <span class="undo-grp"><button id="undoBtn" data-action="undo" disabled title="Undo (Ctrl+Z)">↶</button><button id="redoBtn" data-action="redo" disabled title="Redo (Ctrl+Y)">↷</button></span>
+  <button data-action="new">+ New</button>
+  <button data-action="delete" class="bad">Delete</button>
+  <span class="spacer"></span>
+  <button data-action="backups" title="Backups of your characters, and restoring deleted ones">🗂 Backups</button>
+  <button data-action="print" title="Print the character sheet or save it as a PDF">🖨 Print</button>
+  <button data-action="homebrew" title="Create your own classes, spells and magic items">🧪 Homebrew</button>
+  <button data-action="reload" title="Re-read the Characters folder (picks up files you added there)">&#8635; Refresh</button>
+  <button data-action="phone" class="local-only" title="Use the tracker on a phone or tablet on your home Wi-Fi">📱 Phone</button>
+  <button data-action="openfolder" class="local-only" title="Open the Characters folder in File Explorer">Open Characters folder</button>
+  <button data-action="import" title="Copy a character file into the Characters folder">Import</button>
+  <input type="file" id="importFile" accept=".json,application/json" hidden aria-label="Character file to import">
+</header>
+
+<main>
+  <section id="sheet"></section>
+
+  <aside>
+    <h3>Dice</h3>
+    <div class="modes">
+      <button data-action="mode" data-k="-1">Disadvantage</button>
+      <button data-action="mode" data-k="0">Normal</button>
+      <button data-action="mode" data-k="1">Advantage</button>
+    </div>
+    <div class="dicegrid" id="diceGrid"></div>
+    <div class="hint" style="margin-bottom:8px">Click a die to add it &middot; right-click to remove &middot; Shift+click to roll it instantly</div>
+    <div class="pool">
+      <div id="poolText"></div>
+      <div class="r">
+        <span class="hint">Mod</span><input id="poolMod" type="number" value="0" aria-label="Modifier added to the pool roll">
+        <button data-action="rollpool" class="primary">Roll</button>
+        <button data-action="clearpool">Clear</button>
+      </div>
+    </div>
+    <div class="notation">
+      <input id="notation" placeholder="Type a roll, e.g. 2d6+1d4+3">
+      <button data-action="rollnotation">Roll</button>
+    </div>
+    <h3>Roll log <button class="small" data-action="clearlog">Clear</button></h3>
+    <div id="log"></div>
+  </aside>
+</main>
+
+<datalist id="classlist"></datalist>
+<div id="toast"></div>
+<div id="printSheet"></div>
+<button id="diceFab" data-action="dicefab" title="Dice">🎲</button>
+<div id="rollPop" data-action="rollpop"></div>
+
+<script>
+const DICE = [4, 6, 8, 10, 12, 20, 100];
+const ABIL = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+const ABIL_NAME = {str:'Strength', dex:'Dexterity', con:'Constitution', int:'Intelligence', wis:'Wisdom', cha:'Charisma'};
+const SKILLS = [
+  ['acrobatics','Acrobatics','dex'], ['animal','Animal Handling','wis'], ['arcana','Arcana','int'],
+  ['athletics','Athletics','str'], ['deception','Deception','cha'], ['history','History','int'],
+  ['insight','Insight','wis'], ['intimidation','Intimidation','cha'], ['investigation','Investigation','int'],
+  ['medicine','Medicine','wis'], ['nature','Nature','int'], ['perception','Perception','wis'],
+  ['performance','Performance','cha'], ['persuasion','Persuasion','cha'], ['religion','Religion','int'],
+  ['sleight','Sleight of Hand','dex'], ['stealth','Stealth','dex'], ['survival','Survival','wis'],
+];
+const SKILL_NAME = Object.fromEntries(SKILLS.map(s => [s[0], s[1]]));
+const CONDITIONS = ['Blinded','Charmed','Deafened','Frightened','Grappled','Incapacitated','Invisible',
+  'Paralyzed','Petrified','Poisoned','Prone','Restrained','Stunned','Unconscious'];
+// class -> hit die
+const CLASSES = {Artificer:8, Barbarian:12, Bard:8, Cleric:8, Druid:8, Fighter:10, Monk:8, Paladin:10,
+  Ranger:10, Rogue:8, Sorcerer:6, Warlock:8, Wizard:6};
+const ALIGNMENTS = ['','Lawful Good','Neutral Good','Chaotic Good','Lawful Neutral','True Neutral',
+  'Chaotic Neutral','Lawful Evil','Neutral Evil','Chaotic Evil','Unaligned'];
+// XP[i] = XP needed to reach level i+1
+const XP = [0,300,900,2700,6500,14000,23000,34000,48000,64000,85000,100000,120000,140000,165000,195000,225000,265000,305000,355000];
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const fmt = n => (n >= 0 ? '+' : '') + n;
+const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+const num = v => Number(v) || 0;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const getPath = (o, p) => p.split('.').reduce((x, k) => x == null ? x : x[k], o);
+const setPath = (o, p, v) => { const ks = p.split('.'), last = ks.pop(); ks.reduce((x, k) => x[k], o)[last] = v; };
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// Unbiased random integer 1..n using the crypto RNG
+function rand(n) {
+  const a = new Uint32Array(1), lim = Math.floor(0x100000000 / n) * n;
+  do crypto.getRandomValues(a); while (a[0] >= lim);
+  return a[0] % n + 1;
+}
+
+/* ---------- data model ---------- */
+function blankAttack() { return {name:'', ability:'str', prof:true, bonus:0, damage:'1d8', type:'', ammo:''}; } // ammo: '' auto, 'none', or an item name
+function blank() {
+  return {
+    id: uid(), name: 'New Adventurer', player: '', race: '', background: '',
+    // One row per class (multiclassing). cls / subclass / level mirror the first class and the total level.
+    classes: [{name: '', subclass: '', level: 1, hd: 8}], cls: '', subclass: '', level: 1,
+    hdUsed: {}, // hit dice spent, by die size
+    resUsed: {}, // class resource uses spent, by "Class:Feature"
+    items: [],   // tracked magic items [{name, attuned, charges, max, recharge, spells: [{name, cost}]}]
+    equip: {armor: '', magic: 0, shield: false, shieldMagic: 0}, acMode: 'auto', // live AC from worn armor
+    effects: [], // active buffs / debuffs / item bonuses (see combat.js)
+    concentration: null, // {spell, since, dur}
+    combat: {on: false, begun: false, round: 0, cur: '', order: [], used: {}}, // initiative order and turn economy (see encounter.js)
+    condDur: {}, // condition durations: {Prone: {left, ends, skip}}
+    featNotes: {}, // personal notes per feature name
+    choices: {}, // class option picks: {'Eldritch Invocations': [...], 'Fighting Style': [...], ...}
+    extraSpells: [], // spells from race traits / feats: [{name, from, minLevel, uses, used, ability}]
+    feats: [], // feat names taken
+    featOpts: {}, // feat choices and toggles: {resilient: 'con', luckUsed, ss, gwm} (see feats.js)
+    defenses: {resist: [], immune: [], vuln: []}, // damage types
+    ui: {},
+    alignment: '', xp: 0, inspiration: 0, // inspiration points (older saves stored true / false)
+    abilities: {str:10, dex:10, con:10, int:10, wis:10, cha:10},
+    saves: {str:false, dex:false, con:false, int:false, wis:false, cha:false},
+    skills: Object.fromEntries(SKILLS.map(s => [s[0], 0])), // 0 none, 1 proficient, 2 expertise
+    jack: false,
+    ac: 10, speed: 30, initMisc: 0,
+    hp: {max:10, current:10, temp:0},
+    hitDice: {die:8, total:1, used:0},
+    deathSaves: {s:0, f:0},
+    down: {ko: false, stable: false, dead: ''}, // 0 HP state: ko = we set Unconscious, stable, dead = why the character died
+    conditions: {}, exhaustion: 0,
+    spell: {ability:'none', slots: Array.from({length:9}, () => ({max:0, used:0})), pactUsed: 0, list:''},
+    spellbook: [], // [{name, level, cls, prepared}]
+    attacks: [],
+    currency: {cp:0, sp:0, ep:0, gp:0, pp:0},
+    tools: [], // tool proficiencies [{name, prof (1 / 2 expertise), ability, bonus}] (see profs.js)
+    languages: [],
+    senses: {darkvision: 0, blindsight: 0, tremorsense: 0, truesight: 0, notes: ''},
+    companions: [], // familiars, beast companions, steel defender… (see companions.js)
+    wildShape: {on: false}, wsRecent: [], // current beast form and recently used forms
+    gear: [], // inventory list [{name, qty, wt, cost, equipped, stored, notes, spent}] (see inventory.js)
+    encumbrance: 'standard', // standard | variant | off
+    inventory: '', // free-text inventory notes features: '', proficiencies: '', notes: '',
+  };
+}
+function deepMerge(a, b) {
+  if (Array.isArray(b)) return b;
+  if (b && typeof b === 'object' && a && typeof a === 'object' && !Array.isArray(a)) {
+    const o = {...a}; for (const k in b) o[k] = deepMerge(a[k], b[k]); return o;
+  }
+  return b === undefined ? a : b;
+}
+// Fill in any missing fields (older saves, imported files)
+function normalize(x) {
+  const c = deepMerge(blank(), x || {});
+  const slots = Array.isArray(c.spell.slots) ? c.spell.slots : [];
+  c.spell.slots = Array.from({length:9}, (_, i) => deepMerge({max:0, used:0}, slots[i] || {}));
+  c.attacks = (Array.isArray(c.attacks) ? c.attacks : []).map(a => deepMerge(blankAttack(), a));
+  // Older saves had a single class + one hit-die type
+  // Characters from before live AC keep their typed-in AC until armor is picked
+  if (x && !x.acMode) c.acMode = 'manual';
+  const old = x?.classes ? null : x || {};
+  if (old) {
+    c.classes = [{name: old.cls || '', subclass: old.subclass || '', level: num(old.level) || 1, hd: num(old.hitDice?.die) || CLASSES[old.cls] || 8}];
+    if (num(old.hitDice?.used)) c.hdUsed = {[c.classes[0].hd]: num(old.hitDice.used)};
+  }
+  c.spellbook = (c.spellbook || []).map(s => ({cls: '', prepared: false, ...s}));
+  c.inspiration = typeof c.inspiration === 'boolean' ? +c.inspiration : Math.max(0, num(c.inspiration));
+  if (x && x.tools === undefined) Profs.fromText(c); // older saves: read tools, languages and darkvision from the text
+  c.gear = (Array.isArray(c.gear) ? c.gear : []).map(g => ({name: '', qty: 1, wt: 0, cost: 0, equipped: false, stored: false, notes: '', spent: 0, ...g}));
+  syncClasses(c);
+  return c;
+}
+// Keep the mirrored fields (cls, subclass, level) in step with the class rows
+function syncClasses(c) {
+  if (!c.classes.length) c.classes.push({name: '', subclass: '', level: 1, hd: 8});
+  c.classes.forEach(k => { k.level = clamp(num(k.level) || 1, 1, 20); k.hd = num(k.hd) || CLASSES[k.name] || 8; });
+  c.level = clamp(c.classes.reduce((s, k) => s + k.level, 0), 1, 20);
+  const main = c.classes.find(k => k.name) || c.classes[0];
+  c.cls = main.name; c.subclass = main.subclass || '';
+}
+const classLabel = c => c.classes.filter(k => k.name).map(k => `${k.name} ${k.level}`).join(' / ');
+function hitDiceGroups(c) {
+  const g = {};
+  c.classes.forEach(k => g[k.hd] = (g[k.hd] || 0) + k.level);
+  return Object.entries(g).map(([die, total]) => ({die: +die, total, used: Math.min(num(c.hdUsed[die]), total)})).sort((a, b) => b.die - a.die);
+}
+
+/* ---------- storage: one file per character in the Characters folder (via server.py) ---------- */
+const SETTINGS_KEYS = ['currentId', 'log', 'mode', 'pool', 'poolMod', 'sources'];
+// sources: allowed sourcebooks for rules lists (null = all official books)
+let state = {characters:[], currentId:null, log:[], mode:0, pool:Object.fromEntries(DICE.map(d => [d, 0])), poolMod:0, sources:null};
+const dirty = new Set();
+let settingsDirty = false, flushTimer = null;
+
+async function api(path, body) {
+  const res = await fetch(path, body === undefined ? {} : {method:'POST', body: JSON.stringify(body)});
+  if (res.status === 401) { location.reload(); throw new Error('PIN needed'); } // phone signed out: back to the PIN page
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.statusText);
+  return res.json();
+}
+async function load() {
+  const [chars, settings] = await Promise.all([api('/api/characters'), api('/api/settings')]);
+  for (const k of SETTINGS_KEYS) if (settings[k] !== undefined) state[k] = settings[k];
+  state.pool = {...Object.fromEntries(DICE.map(d => [d, 0])), ...state.pool};
+  state.characters = chars.map(normalize);
+}
+const settingsData = () => Object.fromEntries(SETTINGS_KEYS.map(k => [k, state[k]]));
+
+// Mark a character changed; writes are batched so typing doesn't hammer the disk
+function save(c = cur()) { if (c) dirty.add(c.id); schedule(); }
+function saveSettings() { settingsDirty = true; schedule(); }
+function schedule() { clearTimeout(flushTimer); flushTimer = setTimeout(flush, 400); }
+// Saves run one after another so each carries the revision the previous one got back
+let flushChain = Promise.resolve();
+function flush() { clearTimeout(flushTimer); return flushChain = flushChain.then(doFlush, doFlush); }
+async function doFlush() {
+  const ids = [...dirty]; dirty.clear();
+  const doSettings = settingsDirty; settingsDirty = false;
+  try {
+    for (const id of ids) { const c = state.characters.find(x => x.id === id); if (c) { Safety.checkpoint(c); await saveChar(c); } }
+    if (doSettings) await api('/api/settings', settingsData());
+  } catch {
+    ids.forEach(id => dirty.add(id)); settingsDirty ||= doSettings;
+    toast('Could not save — is the tracker window still open?');
+  }
+}
+// Save one character. If another device saved it since we loaded it, take their newer copy instead.
+async function saveChar(c) {
+  const res = await fetch('/api/characters', {method: 'POST', body: JSON.stringify(c)});
+  if (res.status === 409) {
+    const fresh = normalize((await res.json()).current);
+    state.characters = state.characters.map(x => x.id === c.id ? fresh : x);
+    Safety.reset(fresh);
+    toast(`${c.name} was changed on another device: showing the newer version`);
+    if (c.id === state.currentId) renderAll(); else renderCharSelect();
+    return;
+  }
+  if (res.status === 401) { location.reload(); throw new Error('PIN needed'); }
+  if (!res.ok) throw new Error('save failed');
+  c.rev = (await res.json()).rev;
+}
+// Last-chance save when the tab is closed
+window.addEventListener('pagehide', () => {
+  for (const id of dirty) { const c = state.characters.find(x => x.id === id); if (c) navigator.sendBeacon('/api/characters', JSON.stringify(c)); }
+  if (dirty.size || settingsDirty) navigator.sendBeacon('/api/settings', JSON.stringify(settingsData()));
+});
+
+const cur = () => state.characters.find(c => c.id === state.currentId) || state.characters[0];
+
+/* ---------- rules math ---------- */
+// In Wild Shape (or Polymorph) the beast's STR, DEX and CON replace yours
+const abilScore = (c, a) => c.wildShape?.on && c.wildShape.form && ['str', 'dex', 'con'].includes(a) ? num(c.wildShape.form.abil[ABIL.indexOf(a)]) : num(c.abilities[a]);
+const mod = (c, a) => Math.floor((abilScore(c, a) - 10) / 2);
+const pb = c => Math.ceil(clamp(num(c.level), 1, 20) / 4) + 1;
+const skillBonus = (c, k) => {
+  const ab = SKILLS.find(s => s[0] === k)[2], p = c.skills[k];
+  return mod(c, ab) + (p === 2 ? 2 * pb(c) : p === 1 ? pb(c) : c.jack ? Math.floor(pb(c) / 2) : 0);
+};
+const saveBonus = (c, a) => mod(c, a) + (c.saves[a] || Feats.saveProf(c, a) ? pb(c) : 0);
+const initBonus = c => mod(c, 'dex') + num(c.initMisc) + (c.jack ? Math.floor(pb(c) / 2) : 0) + Combat.initBonus(c) + Feats.init(c);
+const atkMod = (c, a) => (a.ability === 'none' ? 0 : mod(c, a.ability)) + num(a.bonus);
+const isRanged = a => /ranged/i.test(RULES.weapons.find(w => w.name.toLowerCase() === String(a.name).trim().toLowerCase())?.cat || '');
+// Sharpshooter / Great Weapon Master toggled on: −5 to hit, +10 damage
+const atkHit = (c, a) => atkMod(c, a) + (a.prof ? pb(c) : 0) + (isRanged(a) && Extras.has(c, 'Fighting Style', 'Archery') ? 2 : 0) - (Feats.power(c, a) ? 5 : 0);
+const atkDmg = (c, a) => {
+  const m = atkMod(c, a) + (Feats.power(c, a) ? 10 : 0), d = (a.damage || '').replace(/\s+/g, '');
+  if (!d) return m ? String(m) : '';
+  return m ? d + fmt(m) : d;
+};
+const critExpr = e => e.replace(/(\d*)d(\d+)/g, (_, n, s) => `${(n === '' ? 1 : +n) * 2}d${s}`);
+
+/* ---------- conditions & exhaustion (applied to rolls and stats until removed) ---------- */
+const EXHAUSTION = ['None', 'Disadvantage on ability checks', 'Speed halved', 'Disadvantage on attack rolls and saving throws',
+  'Hit point maximum halved', 'Speed reduced to 0', 'Death'];
+const CONDITION_TEXT = {
+  Blinded: "Can't see, so checks that need sight fail. Your attacks have disadvantage; attacks against you have advantage.",
+  Charmed: "Can't attack the charmer. The charmer has advantage on social checks against you.",
+  Deafened: "Can't hear, so checks that need hearing fail.",
+  Frightened: "Disadvantage on ability checks and attacks while the source is in sight. Can't willingly move closer to it.",
+  Grappled: 'Speed 0.',
+  Incapacitated: "Can't take actions or reactions.",
+  Invisible: 'Your attacks have advantage; attacks against you have disadvantage.',
+  Paralyzed: "Incapacitated and can't move or speak. Automatically fail STR and DEX saves. Attacks against you have advantage, and hits from within 5 ft are critical.",
+  Petrified: 'Turned to stone: incapacitated, speed 0, automatically fail STR and DEX saves, resistance to all damage. Attacks against you have advantage.',
+  Poisoned: 'Disadvantage on attack rolls and ability checks.',
+  Prone: 'Your attacks have disadvantage. Attacks against you have advantage within 5 ft, disadvantage beyond that. Standing up costs half your speed.',
+  Restrained: 'Speed 0. Your attacks and DEX saves have disadvantage; attacks against you have advantage.',
+  Stunned: "Incapacitated, can't move, can only speak falteringly. Automatically fail STR and DEX saves. Attacks against you have advantage.",
+  Unconscious: "Incapacitated, can't move or speak, and fall prone. Automatically fail STR and DEX saves. Attacks against you have advantage, and hits from within 5 ft are critical.",
+};
+function effects(c) {
+  const on = k => !!c.conditions[k], ex = num(c.exhaustion);
+  const f = {adv: {check: [], attack: [], save: []}, dis: {check: [], attack: [], save: [], dexsave: []},
+    failSaves: [], speed0: [], halfSpeed: ex >= 2 && ex < 5, halfHp: ex >= 4, ex};
+  if (ex >= 1) f.dis.check.push('Exhaustion');
+  if (ex >= 3) { f.dis.attack.push('Exhaustion'); f.dis.save.push('Exhaustion'); }
+  if (ex >= 5) f.speed0.push('Exhaustion 5');
+  ['Poisoned', 'Frightened'].forEach(k => { if (on(k)) { f.dis.attack.push(k); f.dis.check.push(k); } });
+  ['Blinded', 'Prone', 'Restrained'].forEach(k => { if (on(k)) f.dis.attack.push(k); });
+  if (on('Restrained')) f.dis.dexsave.push('Restrained');
+  if (on('Invisible')) f.adv.attack.push('Invisible');
+  ['Paralyzed', 'Petrified', 'Stunned', 'Unconscious'].forEach(k => { if (on(k)) f.failSaves.push(k); });
+  ['Grappled', 'Restrained', 'Paralyzed', 'Petrified', 'Stunned', 'Unconscious'].forEach(k => { if (on(k)) f.speed0.push(k); });
+  return f;
+}
+// Advantage / disadvantage / auto-fail sources for one kind of roll: check, attack, save:<ability>
+function rollMods(c, kind) {
+  const f = effects(c), [k, ab] = (kind || '').split(':');
+  const adv = [...(f.adv[k] || [])], dis = [...(f.dis[k] || [])];
+  if (k === 'save' && ab === 'dex') dis.push(...f.dis.dexsave);
+  const x = Combat.advMods(c, kind), y = Inventory.advMods(c, kind);
+  adv.push(...x.adv, ...y.adv); dis.push(...x.dis, ...y.dis);
+  return {adv, dis, fail: k === 'save' && (ab === 'str' || ab === 'dex') ? f.failSaves : []};
+}
+function combineAdv(mode, m) {
+  const a = mode > 0 || m.adv.length > 0, d = mode < 0 || m.dis.length > 0;
+  return a && d ? 0 : a ? 1 : d ? -1 : 0;
+}
+const effMaxHp = c => effects(c).halfHp ? Math.floor(num(c.hp.max) / 2) : num(c.hp.max);
+
+/* ---------- 0 HP: unconscious, death saves, stable, instant death ---------- */
+const logLine = (label, total) => { state.log.unshift({label, expr: '', total, parts: [], nat: null, adv: 0, t: Date.now()}); saveSettings(); renderLog(); };
+function knockOut(c) {
+  const d = c.down;
+  c.hp.current = 0; c.deathSaves = {s: 0, f: 0}; d.stable = false;
+  if (!c.conditions.Unconscious) { c.conditions.Unconscious = true; d.ko = true; }
+  c.conditions.Prone = true;
+  Combat.endConcentration(c, 'Dropped to 0 HP: concentration ends');
+  logLine(`${c.name} drops to 0 HP: unconscious and prone`, '💀');
+  toast('Down! Unconscious and prone. Roll a death save on each of your turns.');
+}
+function die(c, why) {
+  c.hp.current = 0; c.down.dead = why; c.down.stable = false;
+  logLine(`☠ ${c.name} dies (${why})`, '☠');
+  toast(`☠ ${why}: your character dies.`);
+}
+// Back above 0 HP: death saves reset and the Unconscious we added goes away (you stay prone)
+function wake(c) {
+  c.deathSaves = {s: 0, f: 0}; c.down.stable = false;
+  if (c.down.ko) { c.conditions.Unconscious = false; c.down.ko = false; }
+}
+function deathSaveResult(c) {
+  if (c.deathSaves.f >= 3) die(c, 'Three failed death saves');
+  else if (c.deathSaves.s >= 3) { c.down.stable = true; c.deathSaves = {s: 0, f: 0}; logLine(`${c.name} is stable`, '🩹'); toast('Three successes: stable at 0 HP.'); }
+}
+// Damage after resistances. At 0 HP it's a failed death save (two for a crit), or death if it's at least your max HP.
+function takeDamage(c, amt, crit = false) {
+  const d = c.down, wasDown = num(c.hp.current) <= 0;
+  if (d.dead) return toast('Your character is dead.');
+  const fromTemp = Math.min(num(c.hp.temp), amt);
+  let rest = amt - fromTemp;
+  c.hp.temp = num(c.hp.temp) - fromTemp;
+  if (!rest) return;
+  // Wild Shape: the beast form's hit points go first; anything left carries over to your normal form
+  if (Companions.shaped(c)) { rest = Companions.formDamage(c, rest, amt); if (!rest) return; }
+  if (wasDown) {
+    if (rest >= effMaxHp(c)) return die(c, `Massive damage (${rest} at 0 HP)`);
+    d.stable = false;
+    c.deathSaves.f = Math.min(3, c.deathSaves.f + (crit ? 2 : 1));
+    if (c.deathSaves.f >= 3) return die(c, 'Three failed death saves');
+    return toast(`Damage at 0 HP: ${crit ? 'two failed death saves' : 'a failed death save'} (${c.deathSaves.f} of 3)`);
+  }
+  const left = num(c.hp.current) - rest;
+  if (left > 0) { c.hp.current = left; Combat.damageCheck(c, amt); return; }
+  if (-left >= effMaxHp(c)) return die(c, `Massive damage (${-left} past 0, max HP ${effMaxHp(c)})`);
+  knockOut(c);
+}
+function healHp(c, n) {
+  if (c.down.dead) { toast("Dead characters can't be healed. If magic brings them back, use ✓ Revived."); return false; }
+  if (Companions.shaped(c)) { Companions.formHeal(c, n); return true; }
+  const was = num(c.hp.current);
+  c.hp.current = Math.min(effMaxHp(c), Math.max(0, was) + n);
+  if (was <= 0 && num(c.hp.current) > 0) { wake(c); toast(`Back up with ${c.hp.current} HP${c.conditions.Prone ? ' (still prone: standing costs half your speed)' : ''}`); }
+  return true;
+}
+// Typing HP by hand: dropping to 0 knocks you out, going above 0 wakes you
+function hpEdited(c, before) {
+  const now = num(c.hp.current);
+  if (now <= 0 && before > 0 && !c.down.dead) knockOut(c);
+  else if (now > 0 && before <= 0) wake(c);
+}
+function downHtml(c) {
+  const d = c.down;
+  if (d.dead) return `<div class="fx-line dead">☠ Dead: ${esc(d.dead)}.
+    <button class="small" data-action="revive" title="Raised by Revivify or similar: back with 1 HP">✓ Revived</button></div>`;
+  if (num(c.hp.current) > 0) return '';
+  if (d.stable) return '<div class="down-line stable">🛌 Stable at 0 HP: no more death saves. You wake with 1 HP after 1d4 hours (or when healed). Taking damage starts the saves again.</div>';
+  return `<div class="down-line">💀 At 0 HP: roll a death save on each of your turns. 10+ succeeds; a natural 20 brings you back with 1 HP.
+    <button class="small" data-action="stabilize" title="Someone made a DC 10 Medicine check, used a healer's kit or cast Spare the Dying">🩹 Stabilized</button></div>`;
+}
+function effSpeed(c) {
+  const f = effects(c);
+  if (f.speed0.length) return {v: 0, why: f.speed0.join(', ')};
+  const walk = Companions.walk(c) ?? num(c.speed);
+  const fx = Combat.speed(c, walk + Feats.speed(c)), enc = Inventory.speedAdjust(c, fx), base = enc ? enc.v : fx;
+  if (f.halfSpeed) return {v: Math.floor(base / 2), why: ['Exhaustion 2', enc?.why].filter(Boolean).join(', ')};
+  return {v: base, why: enc ? enc.why : Companions.shaped(c) ? `${c.wildShape.form.name} form` : base !== num(c.speed) ? 'effects / armor / feats' : ''};
+}
+function effectsHtml(c) {
+  const f = effects(c), active = CONDITIONS.filter(k => c.conditions[k]);
+  if (!active.length && !f.ex) return '';
+  return `${f.ex >= 6 ? '<div class="fx-line dead">☠ Exhaustion 6: your character dies.</div>' : ''}
+    ${f.ex ? `<div class="fx-line"><b>Exhaustion ${f.ex}:</b> ${EXHAUSTION.slice(1, f.ex + 1).join('; ')}.</div>` : ''}
+    ${active.map(k => `<div class="fx-line"><b>${k}:</b> ${CONDITION_TEXT[k]} ${Encounter.durHtml('cond:' + k, c.condDur?.[k])}</div>`).join('')}
+    <div class="hint">Affected rolls are marked ▼ (disadvantage), ▲ (advantage) or ✗ (automatic failure) and are applied when you roll.</div>`;
+}
+
+/* ---------- dice engine ---------- */
+function parseExpr(s) {
+  s = String(s).replace(/\s+/g, '').toLowerCase().replace(/d%/g, 'd100');
+  if (!s) return null;
+  const re = /([+-]?)([^+-]+)/g, terms = [];
+  let m, consumed = '';
+  while ((m = re.exec(s))) {
+    consumed += m[0];
+    const sign = m[1] === '-' ? -1 : 1, body = m[2];
+    const d = body.match(/^(\d*)d(\d+)$/);
+    if (d) {
+      const n = d[1] === '' ? 1 : +d[1], sides = +d[2];
+      if (n < 1 || n > 100 || sides < 2 || sides > 1000) return null;
+      terms.push({sign, n, sides});
+    } else if (/^\d+$/.test(body)) terms.push({sign, value:+body});
+    else return null;
+  }
+  return consumed === s && terms.length ? terms : null;
+}
+
+// adv: 1 advantage, -1 disadvantage. Only applies when the roll has exactly one d20.
+function doRoll(expr, label, adv = 0) {
+  const terms = parseExpr(expr);
+  if (!terms) { toast(`Can't read the roll "${expr}"`); return null; }
+  const d20s = terms.filter(t => t.sides === 20);
+  const single20 = d20s.length === 1 && d20s[0].n === 1;
+  let total = 0, nat = null;
+  const parts = [];
+  for (const t of terms) {
+    if (t.value !== undefined) { total += t.sign * t.value; parts.push({sign:t.sign, value:t.value}); continue; }
+    const rolls = [];
+    for (let i = 0; i < t.n; i++) {
+      if (t.sides === 20 && single20 && adv) {
+        const a = rand(20), b = rand(20), v = adv > 0 ? Math.max(a, b) : Math.min(a, b);
+        rolls.push({v, alt: v === a ? b : a});
+      } else rolls.push({v: rand(t.sides)});
+    }
+    if (t.sides === 20 && single20) nat = rolls[0].v;
+    total += t.sign * rolls.reduce((s, r) => s + r.v, 0);
+    parts.push({sign:t.sign, n:t.n, sides:t.sides, rolls});
+  }
+  const canon = terms.map((t, i) => (t.sign < 0 ? '-' : i ? '+' : '') + (t.value ?? `${t.n}d${t.sides === 100 ? '%' : t.sides}`)).join('');
+  const entry = {label: label || canon, expr: canon, total, parts, nat, adv: single20 ? adv : 0, t: Date.now()};
+  state.log.unshift(entry);
+  if (state.log.length > 100) state.log.length = 100;
+  saveSettings(); renderLog(); rollPop(entry);
+  return entry;
+}
+// Small screens: show the result in a popup, since the roll log is tucked away
+function rollPop(e) {
+  if (!matchMedia('(max-width:900px)').matches || document.body.classList.contains('dice-open')) return;
+  const p = $('#rollPop');
+  p.innerHTML = `<div class="lbl">${esc(e.label)}${e.adv ? ` <em>${e.adv > 0 ? 'ADV' : 'DIS'}</em>` : ''}</div><div class="total ${e.nat === 20 ? 'hi' : e.nat === 1 ? 'lo' : ''}">${e.total}</div><div class="hint">${esc(e.expr)}</div>`;
+  p.classList.add('show');
+  clearTimeout(rollPop.h); rollPop.h = setTimeout(() => p.classList.remove('show'), 4000);
+}
+
+/* ---------- derived values shown on the sheet ---------- */
+const levelUpReady = c => num(c.level) < 20 && num(c.xp) >= XP[num(c.level)];
+const casterOf = (c, cls) => ClassRules.casters(c).find(e => e.cls === cls);
+const D = {
+  mod:     (c, k) => ({text: fmt(mod(c, k)), roll: '1d20' + fmt(mod(c, k)), label: ABIL_NAME[k] + ' check', kind: 'check:' + k}),
+  save:    (c, k) => { const b = saveBonus(c, k); return {text: fmt(b), roll: '1d20' + fmt(b), label: ABIL_NAME[k] + ' save', kind: 'save:' + k}; },
+  skill:   (c, k) => { const b = skillBonus(c, k); return {text: fmt(b), roll: '1d20' + fmt(b), label: SKILL_NAME[k], kind: 'check:' + k}; },
+  skillpip:(c, k) => ({text: ['○', '●', '◆'][c.skills[k]] || '○'}),
+  pb:      c => ({text: fmt(pb(c))}),
+  init:    c => ({text: fmt(initBonus(c)), roll: '1d20' + fmt(initBonus(c)), label: 'Initiative', kind: 'check:init'}),
+  ac:      c => { const a = Combat.acInfo(c); if (c.acMode !== 'manual') c.ac = a.v; return {text: String(a.v), title: a.parts.join(' · ')}; },
+  pp:      c => { const p = Profs.passive(c, 'perception'); return {text: String(p.v), title: p.why}; },
+  xpnext:  c => ({text: num(c.level) >= 20 ? 'Max level' : levelUpReady(c) ? `Level ${num(c.level) + 1} reached! Click ⬆ Level up` : `${Math.max(0, XP[num(c.level)] - num(c.xp))} XP to level ${num(c.level) + 1}`}),
+  lvltotal:c => ({text: `Character level ${c.level}`}),
+  lvlbtn:  c => ({on: levelUpReady(c)}),
+  hpbar:   c => ({width: effMaxHp(c) > 0 ? clamp(num(c.hp.current) / effMaxHp(c) * 100, 0, 100) : 0}),
+  hpfx:    c => ({text: effects(c).halfHp ? `Max HP halved to ${effMaxHp(c)} (Exhaustion 4)` : ''}),
+  speedfx: c => { const s = effSpeed(c); return {text: s.why ? `Now ${s.v} ft (${s.why})` : ''}; },
+  fx:      c => ({html: effectsHtml(c)}),
+  passive: (c, k) => { const p = Profs.passive(c, k); return {text: String(p.v), title: p.why}; },
+  tool:    (c, i) => { const t = c.tools[i], b = Profs.toolBonus(c, t); return {text: fmt(b), roll: '1d20' + fmt(b), label: `${t.name} (${t.ability.toUpperCase()})`, kind: 'check:' + t.ability}; },
+  wsstrip: c => ({html: Companions.stripHtml(c)}),
+  wshp:    c => ({text: Companions.hpNote(c)}),
+  fxstrip: c => {
+    const f = effects(c), list = [...CONDITIONS.filter(k => c.conditions[k]), ...(f.ex ? [`Exhaustion ${f.ex}`] : [])];
+    return {html: list.length ? `<b>Active:</b> ${list.join(' · ')} <span class="hint">Rolls and stats are adjusted automatically.</span>` : ''};
+  },
+  spelldc: c => ({text: c.spell.ability === 'none' ? '—' : String(8 + pb(c) + mod(c, c.spell.ability))}),
+  spellatk:c => {
+    if (c.spell.ability === 'none') return {text: '—', roll: ''};
+    const b = pb(c) + mod(c, c.spell.ability);
+    return {text: fmt(b), roll: '1d20' + fmt(b), label: 'Spell attack', kind: 'attack'};
+  },
+  cdc:  (c, k) => { const e = casterOf(c, k); return {text: e ? String(8 + pb(c) + mod(c, e.ability)) : '—'}; },
+  catk: (c, k) => {
+    const e = casterOf(c, k); if (!e) return {text: '—', roll: ''};
+    const b = pb(c) + mod(c, e.ability);
+    return {text: fmt(b), roll: '1d20' + fmt(b), label: `${k} spell attack`, kind: 'attack'};
+  },
+  cprep: (c, k) => {
+    const e = casterOf(c, k); if (!e) return {text: ''};
+    const mine = c.spellbook.filter(s => (s.cls || c.cls) === k && s.level > 0);
+    if (e.mode === 'known') return {text: `${mine.length}/${ClassRules.spellsKnown(e)} known`};
+    const lim = ClassRules.prepLimit(c, e);
+    return {text: lim == null ? '—' : `${mine.filter(s => s.prepared).length}/${lim} prepared`};
+  },
+  hit:  (c, i) => { const a = c.attacks[i], b = atkHit(c, a); return {text: 'Hit ' + fmt(b), roll: '1d20' + fmt(b), label: (a.name || 'Attack') + ' — to hit' + (Feats.power(c, a) ? ` (${Feats.power(c, a)} −5)` : ''), kind: 'attack'}; },
+  dmg:  (c, i) => { const a = c.attacks[i], e = atkDmg(c, a); return {text: e ? 'Dmg ' + e : '—', roll: e, label: (a.name || 'Attack') + ' — damage', kind: 'damage'}; },
+  ammo: (c, i) => ({html: Inventory.ammoHtml(c, +i)}),
+  invsum: c => ({html: Inventory.summaryHtml(c)}),
+  coinsum: c => ({text: Inventory.coinHtml(c)}),
+  crit: (c, i) => { const a = c.attacks[i], e = atkDmg(c, a); return {text: 'Crit', roll: e ? critExpr(e) : '', kind: 'damage', crit: 1, label: (a.name || 'Attack') + ' — CRIT damage'}; },
+};
+
+/* ---------- rendering ---------- */
+const sheet = $('#sheet');
+const F = (label, inner, extra = '') => `<label class="f">${label ? `<span>${label}</span>` : ''}${inner}${extra}</label>`;
+const numIn = (path, attrs = '') => `<input type="number" data-bind="${path}" ${attrs}>`;
+
+function renderCharSelect() {
+  $('#charSel').innerHTML = state.characters.map(c =>
+    `<option value="${c.id}" ${c.id === cur()?.id ? 'selected' : ''}>${esc(c.name || 'Unnamed')}${classLabel(c) ? ` — ${esc(classLabel(c))}` : ''}</option>`).join('');
+  Safety.buttons();
+}
+function pactPipsHtml(c) {
+  const p = ClassRules.pact(c); if (!p) return '';
+  return Array.from({length: p.count}, (_, j) =>
+    `<button class="pip ${j < num(c.spell.pactUsed) ? 'used' : ''}" data-action="pactslot" data-i="${j}" title="Pact slot: click to spend / recover"></button>`).join('');
+}
+
+function pipsHtml(c, i) {
+  const s = c.spell.slots[i];
+  return Array.from({length: clamp(num(s.max), 0, 9)}, (_, j) =>
+    `<button class="pip ${j < s.used ? 'used' : ''}" data-action="slot" data-k="${i}" data-i="${j}" title="Click to spend / recover"></button>`).join('');
+}
+
+function renderSheet() {
+  const c = cur();
+  if (!c) {
+    sheet.innerHTML = `<div class="card empty-state"><h3>No characters yet</h3>
+      <p>Start with <b>+ New</b>: the creation guide walks you through race, class, scores, background, spells and gear.</p>
+      <div class="wbtns" style="justify-content:flex-start"><button class="primary" data-action="new">+ Create a character</button>
+        <button data-action="import" title="Copy a character file in">Import a file</button>
+        <button data-action="backups" title="Bring back a deleted character or one from a backup">🗂 Restore from backups</button></div>
+      <p class="hint">Character files live in the Characters folder next to <b>Start D&amp;D Tracker.bat</b>. If you copied some in, click ↻ Refresh.</p></div>`;
+    return;
+  }
+  const dsPips = k => [0, 1, 2].map(i => `<button class="pip ${k === 'f' ? 'fail' : ''} ${i < c.deathSaves[k] ? 'on' : ''}" data-action="ds" data-k="${k}" data-i="${i}"></button>`).join('');
+  const cs = ClassRules.casters(c), pactSlots = ClassRules.pact(c);
+  sheet.innerHTML = `
+  <div class="fxstrip" data-d="fxstrip"></div>
+  <div data-d="wsstrip"></div>
+  <section class="card">
+    <input class="name" data-bind="name" placeholder="Character name">
+    <div class="classrows">
+      ${c.classes.map((k, i) => `<div class="classrow">
+        <select data-bind="classes.${i}.name" title="Class"><option value="">Class…</option>
+          ${Object.keys(CLASSES).filter(n => !RULES.classes[n]?.homebrew).map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}
+          <optgroup label="🧪 Homebrew">${Object.keys(RULES.classes).filter(n => RULES.classes[n].homebrew).map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}
+            <option value="__newhb">➕ Create a homebrew class…</option></optgroup>
+          ${k.name && !CLASSES[k.name] ? `<option value="${esc(k.name)}">${esc(k.name)} (unknown)</option>` : ''}</select>
+        <input data-bind="classes.${i}.subclass" list="subs-${i}" placeholder="Subclass">
+        <datalist id="subs-${i}">${(RULES.classes[k.name]?.subclasses || []).map(s => `<option value="${esc(s.name)}">`).join('')}</datalist>
+        <label class="lv" title="Levels in this class">Lv <input type="number" min="1" max="20" data-bind="classes.${i}.level"></label>
+        <select data-bind="classes.${i}.hd" data-num title="Hit die">${[6, 8, 10, 12].map(d => `<option value="${d}">d${d}</option>`).join('')}</select>
+        ${c.classes.length > 1 ? `<button class="small bad" data-action="rmclass" data-k="${i}" title="Remove this class">✕</button>` : ''}
+      </div>
+      ${ClassRules.subclassOptions(k.name, k.subclass).length ? `<label class="classopt hint">${esc(k.subclass)} spell list:
+        <select data-bind="classes.${i}.option"><option value="">Choose…</option>${ClassRules.subclassOptions(k.name, k.subclass).map(o => `<option>${esc(o)}</option>`).join('')}</select></label>` : ''}`).join('')}
+      <div class="classbtns"><span class="hint" data-d="lvltotal"></span><span class="spacer"></span>
+        <button class="small" data-action="addclass" title="Add a class row by hand (the level-up guide does this for you)">+ Add class</button>
+        <button class="small lvlbtn" data-action="levelup" data-d="lvlbtn">⬆ Level up</button></div>
+    </div>
+    <div class="grid ident-grid">
+      ${F('Race / Species', '<input data-bind="race">')}
+      ${F('Background', '<input data-bind="background">')}
+      ${F('Alignment', `<select data-bind="alignment">${ALIGNMENTS.map(a => `<option value="${a}">${a || '—'}</option>`).join('')}</select>`)}
+      ${F('Experience', numIn('xp', 'min="0"'), '<span class="hint" data-d="xpnext"></span>')}
+      ${F('Player', '<input data-bind="player">')}
+    </div>
+  </section>
+
+  <div class="cols">
+    <div>
+      <section class="card">
+        <h3>Abilities</h3>
+        <div class="abils">
+          ${ABIL.map(a => `<div class="abil"><span class="lbl">${ABIL_NAME[a].toUpperCase()}</span>
+            <button class="mod" data-d="mod" data-k="${a}" title="Roll ${ABIL_NAME[a]} check"></button>
+            ${numIn('abilities.' + a, 'min="1" max="30"')}</div>`).join('')}
+        </div>
+      </section>
+      <section class="card rows">
+        <h3>Saving Throws</h3>
+        ${ABIL.map(a => `<div class="row"><input type="checkbox" data-bind="saves.${a}" title="Proficient">
+          <span class="nm">${ABIL_NAME[a]}</span><button class="bonus" data-d="save" data-k="${a}"></button></div>`).join('')}
+      </section>
+      <section class="card rows">
+        <h3>Skills <label class="hint" style="text-transform:none;letter-spacing:0"><input type="checkbox" data-bind="jack"> Jack of All Trades</label></h3>
+        ${SKILLS.map(([k, n, a]) => `<div class="row">
+          <button class="pipbtn" data-action="skill" data-k="${k}" data-d="skillpip" title="None → Proficient → Expertise"></button>
+          <span class="nm">${n} <small>(${a.toUpperCase()})</small></span>
+          <button class="bonus" data-d="skill" data-k="${k}"></button></div>`).join('')}
+        <div class="hint" style="margin-top:6px">○ none &nbsp;● proficient &nbsp;◆ expertise — click to cycle</div>
+      </section>
+    </div>
+
+    <div>
+      <section class="card">
+        <div class="stats">
+          <div class="stat"><span class="lbl">Armor Class</span><span class="big" data-d="ac"></span>
+            <button class="small ac-btn" data-action="acpanel" title="Armor, shield and AC settings">⚙ armor</button></div>
+          <div class="stat"><span class="lbl">Initiative</span><button class="big" data-d="init"></button>
+            <input type="number" data-bind="initMisc" title="Extra initiative bonus" style="width:50px;font-size:12px;font-weight:normal"></div>
+          <div class="stat"><span class="lbl">Speed</span>${numIn('speed', 'step="5"')}<span class="fx-note" data-d="speedfx"></span></div>
+          <div class="stat"><span class="lbl">Proficiency</span><span class="big" data-d="pb"></span></div>
+          <div class="stat"><span class="lbl">Passive Perc.</span><span class="big" data-d="pp"></span></div>
+          <div class="stat"><span class="lbl">Inspiration</span><div class="insp">
+            <button class="small" data-action="insp" data-k="-1" title="Spend a point">−</button><input type="number" min="0" data-bind="inspiration" title="Inspiration points">
+            <button class="small" data-action="insp" data-k="1" title="Gain a point">+</button></div></div>
+        </div>
+        ${Combat.acPanelHtml(c)}
+      </section>
+
+      <section class="card">
+        <h3>Combat${c.combat?.on ? '' : ' <span class="hint" style="text-transform:none;letter-spacing:0">turns, actions &amp; durations</span>'}</h3>
+        ${Encounter.html(c)}
+      </section>
+
+      <section class="card">
+        <h3>Active Effects</h3>
+        ${Combat.effectsHtml(c)}
+      </section>
+
+      <section class="card">
+        <h3>Hit Points <span><button class="small" data-action="shortrest" title="Restore pact magic slots; spend hit dice below to heal">Short rest</button>
+          <button class="small" data-action="longrest" title="Restore HP, spell slots, half your hit dice">Long rest</button></span></h3>
+        <div class="hpbar"><div data-d="hpbar"></div></div>
+        <div class="g3">${F('Current', numIn('hp.current'))}${F('Max', numIn('hp.max', 'min="0"'))}${F('Temp', numIn('hp.temp', 'min="0"'))}</div>
+        <div class="fx-note" data-d="hpfx"></div>
+        <div class="fx-note" data-d="wshp"></div>
+        ${Extras.defensesHtml(c)}
+        <div class="hpctl">
+          <input id="hpAmt" type="number" min="0" placeholder="Amount">
+          <select id="dmgType" title="Damage type (applies resistances)"><option value="">Type…</option>${Extras.DAMAGE.map(t => `<option>${t}</option>`).join('')}</select>
+          <label class="hint crit-chk" title="A critical hit while you're at 0 HP counts as two failed death saves"><input type="checkbox" id="dmgCrit"> Crit</label>
+          <button class="bad" data-action="damage">Damage</button>
+          <button class="good" data-action="heal">Heal</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3>Hit Dice &amp; Death Saves</h3>
+        ${hitDiceGroups(c).map(g => `<div class="hdrow">
+          <b>d${g.die}</b><span class="hint">${g.total - g.used} of ${g.total} left</span>
+          <label class="hint">Used <input type="number" min="0" max="${g.total}" data-hd="${g.die}" value="${g.used}"></label>
+          <button class="small" data-action="spendhd" data-k="${g.die}" ${g.used >= g.total ? 'disabled' : ''} title="Short rest: roll this hit die + CON and heal">Spend</button>
+        </div>`).join('')}
+        <div class="ds">
+          <span class="hint">Successes</span><span class="pips">${dsPips('s')}</span>
+          <span class="hint">Failures</span><span class="pips">${dsPips('f')}</span>
+        </div>
+        ${downHtml(c)}
+        <button data-action="deathsave" style="margin-top:8px;width:100%" ${num(c.hp.current) > 0 || c.down.dead || c.down.stable ? 'disabled title="Only at 0 HP while not stable"' : ''}>Roll death save</button>
+      </section>
+
+      <section class="card">
+        <h3>Conditions</h3>
+        <div class="chips">${CONDITIONS.map(k => `<button class="chip ${c.conditions[k] ? 'on' : ''}" data-action="cond" data-k="${k}" title="${esc(CONDITION_TEXT[k])}">${k}</button>`).join('')}</div>
+        ${F('Exhaustion', `<select data-bind="exhaustion" data-num>${[0, 1, 2, 3, 4, 5, 6].map(n => `<option value="${n}">${n ? `Level ${n} — ${EXHAUSTION[n]}` : 'None'}</option>`).join('')}</select>`)}
+        <div class="fx" data-d="fx"></div>
+      </section>
+
+      <section class="card">
+        <h3>Attacks &amp; Weapons <button class="small" data-action="addatk">+ Add</button></h3>
+        ${c.attacks.length ? '' : '<div class="hint">No attacks yet.</div>'}
+        ${c.attacks.map((a, i) => `<div class="atk">
+          <div class="r"><input data-bind="attacks.${i}.name" placeholder="Weapon / attack name">
+            <button class="small bad fit" data-action="delatk" data-k="${i}" title="Remove">✕</button></div>
+          <div class="r">
+            <select data-bind="attacks.${i}.ability" title="Ability used">${['none', ...ABIL].map(x => `<option value="${x}">${x === 'none' ? '—' : x.toUpperCase()}</option>`).join('')}</select>
+            <label class="fit hint" title="Proficient"><input type="checkbox" data-bind="attacks.${i}.prof"> Prof</label>
+            <input type="number" data-bind="attacks.${i}.bonus" title="Magic / misc bonus (to hit and damage)" style="max-width:52px">
+          </div>
+          <div class="r">
+            <input data-bind="attacks.${i}.damage" placeholder="Damage dice, e.g. 1d8">
+            <input data-bind="attacks.${i}.type" placeholder="Type, e.g. slashing">
+          </div>
+          <div class="r rolls">
+            <button data-d="hit" data-k="${i}"></button>
+            <button data-d="dmg" data-k="${i}"></button>
+            <button class="fit" data-d="crit" data-k="${i}" title="Doubles damage dice"></button>
+          </div>
+          ${Inventory.ammoLine(c, i)}
+        </div>`).join('')}
+      </section>
+
+      <section class="card">
+        <h3>Companions &amp; Forms</h3>
+        ${Companions.html(c)}
+      </section>
+
+      <section class="card">
+        <h3>Class Actions</h3>
+        ${Extras.choicesHtml(c)}
+        ${ClassActions.html(c)}
+      </section>
+    </div>
+
+    <div>
+      <section class="card">
+        <h3>Spellcasting</h3>
+        ${cs.length ? `<table class="casttbl"><tr><th>Class</th><th>Ability</th><th>Save DC</th><th>Attack</th><th>Spells</th></tr>
+          ${cs.map(e => `<tr><td>${esc(e.cls)} ${e.level}${e.sub ? `<div class="hint">${esc(e.sub)}</div>` : ''}</td><td>${e.ability.toUpperCase()}</td>
+            <td class="big" data-d="cdc" data-k="${esc(e.cls)}"></td><td><button class="small" data-d="catk" data-k="${esc(e.cls)}"></button></td>
+            <td class="hint" data-d="cprep" data-k="${esc(e.cls)}"></td></tr>`).join('')}</table>`
+        : `<div class="g3">
+          ${F('Ability', `<select data-bind="spell.ability"><option value="none">—</option>${['int', 'wis', 'cha'].map(a => `<option value="${a}">${a.toUpperCase()}</option>`).join('')}</select>`)}
+          <div class="f"><span>Save DC</span><span class="big" data-d="spelldc" style="font-size:20px;font-weight:bold;text-align:center"></span></div>
+          <div class="f"><span>Attack</span><button data-d="spellatk"></button></div>
+        </div>`}
+        <div style="margin-top:10px">
+          <div class="hint" style="margin-bottom:4px;display:flex;justify-content:space-between;align-items:center">Slots per level (set max, click pips to spend)
+            ${cs.length ? '<button class="small" data-action="autoslots" title="Set slot counts from your class levels (multiclass rules)">↻ From class levels</button>' : ''}</div>
+          ${c.spell.slots.map((s, i) => `<div class="slot"><span class="lvl">${i + 1}</span>${numIn(`spell.slots.${i}.max`, 'min="0" max="9"')}<span class="pips" id="pips-${i}">${pipsHtml(c, i)}</span></div>`).join('')}
+          ${pactSlots?.count ? `<div class="slot" title="Pact Magic slots come back on a short rest"><span class="lvl">P</span><span class="hint pactlbl">${pactSlots.count} × ${Rules.ordinal(pactSlots.level)}</span>
+            <span class="pips" id="pips-pact">${pactPipsHtml(c)}</span></div>` : ''}
+        </div>
+        <h3 style="margin-top:12px">Spells <span>
+          <button class="small" data-action="spellmenu" title="Learn spells from your class lists">📖 Choose spells</button>
+          ${cs.some(e => e.prep) ? '<button class="small" data-action="prepmenu" title="Change which spells are prepared">✔ Prepare</button>' : ''}</span></h3>
+        <div id="spellbook"></div>
+        ${F('Spell notes', '<textarea data-bind="spell.list" rows="3"></textarea>')}
+      </section>
+
+      <section class="card">
+        <h3>Magic Items</h3>
+        ${MagicItems.html(c)}
+      </section>
+
+      <section class="card">
+        <h3>Inventory</h3>
+        ${Inventory.html(c)}
+      </section>
+      <section class="card">
+        <h3>Currency</h3>
+        ${Inventory.currencyHtml(c)}
+      </section>
+      <section class="card"><h3>Inventory notes ${String(c.inventory || '').trim() ? '<button class="small" data-action="invimport" title="Add the items written here to the inventory list">⇧ Add to list</button>' : ''}</h3>
+        <textarea data-bind="inventory" rows="4" placeholder="Anything else you carry, treasure to split, things left at the inn…"></textarea></section>
+      <section class="card"><h3>Feats</h3>${Feats.html(c)}</section>
+      <section class="card"><h3>Features &amp; Traits <button class="small" data-action="featedit">${c.ui?.featEdit ? '✓ Done' : '✎ Edit text'}</button></h3>
+        ${c.ui?.featEdit ? '<textarea data-bind="features" rows="10"></textarea><div class="hint">Lines starting with “• ” become expandable features with rules text and notes.</div>' : featuresHtml(c)}</section>
+      <section class="card"><h3>Tools, Languages &amp; Senses</h3>${Profs.html(c)}</section>
+      <section class="card">${F('Notes', '<textarea data-bind="notes" rows="6"></textarea>')}</section>
+    </div>
+  </div>`;
+  renderSpellbook();
+  refreshDerived();
+}
+
+function syncInputs() {
+  const c = cur();
+  sheet.querySelectorAll('[data-bind]').forEach(el => {
+    if (el === document.activeElement) return;
+    const v = getPath(c, el.dataset.bind);
+    if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? '';
+  });
+}
+
+function refreshDerived() {
+  const c = cur(); if (!c) return;
+  sheet.querySelectorAll('[data-d]').forEach(el => {
+    const r = D[el.dataset.d](c, el.dataset.k);
+    if (r.text !== undefined) el.textContent = r.text;
+    if (r.html !== undefined) el.innerHTML = r.html;
+    if (r.title !== undefined) el.title = r.title;
+    if (r.on !== undefined) el.classList.toggle('ready', r.on);
+    if (r.width !== undefined) el.style.width = r.width + '%';
+    if ('roll' in r) {
+      if (r.roll) { el.dataset.roll = r.roll; el.dataset.label = r.label; el.dataset.kind = r.kind || ''; el.dataset.crit = r.crit ? '1' : ''; el.disabled = false; }
+      else { delete el.dataset.roll; el.disabled = true; }
+      // Mark rolls changed by conditions / exhaustion
+      const m = rollMods(c, r.kind), a = combineAdv(0, m);
+      el.classList.toggle('fx-fail', m.fail.length > 0);
+      el.classList.toggle('fx-adv', !m.fail.length && a > 0);
+      el.classList.toggle('fx-dis', !m.fail.length && a < 0);
+      el.title = m.fail.length ? `Automatic failure (${m.fail.join(', ')})`
+        : a ? `${a > 0 ? 'Advantage' : 'Disadvantage'} (${[...m.adv, ...m.dis].join(', ')})` : r.roll ? 'Click to roll' : '';
+    }
+  });
+  syncInputs();
+}
+
+function renderDice() {
+  $('#diceGrid').innerHTML = DICE.map(d => `<button class="die" data-action="die" data-k="${d}" title="Add a d${d === 100 ? '%' : d} to the pool (Shift+click to roll it now, right-click to remove one)">
+    <span class="shape s${d}">${d === 100 ? 'd%' : 'd' + d}</span>
+    <span class="badge ${state.pool[d] ? 'show' : ''}">${state.pool[d]}</span></button>`).join('');
+  document.querySelectorAll('.modes button').forEach(b => b.classList.toggle('on', +b.dataset.k === state.mode));
+  const e = poolExpr();
+  $('#poolText').innerHTML = e ? esc(e) : '<span class="hint">Pick some dice…</span>';
+  $('#poolMod').value = state.poolMod;
+}
+function poolExpr() {
+  const parts = DICE.filter(d => state.pool[d] > 0).map(d => `${state.pool[d]}d${d === 100 ? '%' : d}`);
+  const m = num(state.poolMod);
+  let s = parts.join('+');
+  if (m) s += s ? fmt(m) : String(m);
+  return s;
+}
+
+function renderLog() {
+  const partHtml = p => p.value !== undefined
+    ? `${p.sign < 0 ? '−' : '+'} ${p.value}`
+    : `${p.sign < 0 ? '−' : '+'} ${p.n}d${p.sides === 100 ? '%' : p.sides} [${p.rolls.map(r =>
+        r.drop ? `<s>${r.v}</s>`
+          : `<b class="${r.v === p.sides ? 'hi' : r.v === 1 ? 'lo' : ''}">${r.v}</b>${r.alt !== undefined ? ` <s>${r.alt}</s>` : ''}`).join(', ')}]`;
+  $('#log').innerHTML = state.log.length ? state.log.map(e => `
+    <div class="entry ${e.nat === 20 ? 'crit' : e.nat === 1 ? 'fumble' : ''}">
+      <div class="top"><span class="lbl">${esc(e.label)}${e.adv ? `<em>${e.adv > 0 ? 'ADV' : 'DIS'}</em>` : ''}${e.nat === 20 ? '<em>NAT 20</em>' : e.nat === 1 ? '<em>NAT 1</em>' : ''}</span>
+        <span class="total">${e.total}</span></div>
+      <div class="detail">${e.parts.map(partHtml).join(' ').replace(/^\+ /, '')}</div>
+    </div>`).join('') : '<div class="hint">No rolls yet. Click any +bonus on the sheet or a die above.</div>';
+}
+
+function renderAll() { renderCharSelect(); renderSheet(); renderDice(); renderLog(); }
+
+/* ---------- events ---------- */
+sheet.addEventListener('input', e => {
+  const el = e.target, path = el.dataset.bind;
+  const c = cur();
+  if (el.dataset.hd) { c.hdUsed[el.dataset.hd] = clamp(num(el.value), 0, num(el.max)); save(); return; }
+  if (el.dataset.res) { (c.resUsed ||= {})[el.dataset.res] = clamp(num(el.dataset.max) - num(el.value), 0, num(el.dataset.max)); save(); return; }
+  if (el.dataset.mi !== undefined) { MagicItems.input(c, el); return; }
+  if (el.dataset.inv !== undefined) { Inventory.input(c, el); refreshDerived(); return; }
+  if (el.dataset.featopt) { Feats.input(c, el); refreshDerived(); return; }
+  if (el.dataset.tool !== undefined) { Profs.input(c, el); refreshDerived(); return; }
+  if (el.dataset.comp || el.dataset.ws) { if (Companions.input(c, el)) renderSheet(); else refreshDerived(); return; }
+  if (el.dataset.dur !== undefined) { Encounter.setDur(c, el.dataset.dur, el.value); save(); renderSheet(); return; }
+  if (el.dataset.turn || el.dataset.cmb || el.dataset.encPass !== undefined) { if (Encounter.input(c, el)) renderSheet(); return; }
+  if (el.dataset.innate !== undefined) { c.extraSpells[+el.dataset.innate][el.dataset.f] = el.value; save(); return; }
+  if (el.dataset.featnote !== undefined) { (c.featNotes ||= {})[el.dataset.featnote] = el.value; save(); return; }
+  if (el.dataset.equip) {
+    const k = el.dataset.equip;
+    if (k === 'manual') c.acMode = el.checked ? 'manual' : 'auto';
+    else c.equip[k] = el.type === 'checkbox' ? el.checked : k === 'armor' ? el.value : num(el.value);
+    save(); if (el.type === 'checkbox' || el.tagName === 'SELECT') renderSheet(); else refreshDerived();
+    return;
+  }
+  if (el.dataset.effPreset !== undefined) {
+    const v = el.value; el.value = '';
+    if (v === '__custom') { sheet.querySelector('.eff-custom').hidden = false; return; }
+    const p = Combat.presetFor(v);
+    if (p) { c.effects.push(Encounter.initDur(c, JSON.parse(JSON.stringify(p)))); save(); renderSheet(); }
+    return;
+  }
+  if (!path) return;
+  let v = el.type === 'checkbox' ? el.checked
+        : (el.type === 'number' || el.dataset.num !== undefined) ? (el.value === '' ? 0 : Number(el.value))
+        : el.value;
+  const wasReady = levelUpReady(c);
+  if (v === '__newhb') {
+    // "Create a homebrew class…" picked in a class row: open the form, then use the new class here
+    const i = +path.split('.')[1];
+    el.value = c.classes[i].name;
+    Homebrew.open('classes', {create: true, onSave: rec => { c.classes[i].name = rec.name; c.classes[i].hd = num(rec.hd) || 8; syncClasses(c); save(c); renderAll(); }});
+    return;
+  }
+  if (path === 'hp.current' && el.dataset.before === undefined) el.dataset.before = num(c.hp.current); // see the change listener
+  setPath(c, path, v);
+  if (path === 'xp' && !wasReady && levelUpReady(c)) toast(`${c.name} has enough XP for level ${num(c.level) + 1}! Click ⬆ Level up.`);
+  if (path.startsWith('classes.')) {
+    if (path.endsWith('.name') && CLASSES[v]) c.classes[+path.split('.')[1]].hd = CLASSES[v];
+    syncClasses(c); save(); renderCharSelect();
+    // Picking a class or hit die reshapes the sheet (subclass list, hit dice, spellcasting);
+    // typed fields (level, subclass) re-render when the edit finishes, see the change listener
+    if (el.tagName === 'SELECT') { renderSheet(); return; }
+  }
+  if (path === 'exhaustion' && num(c.hp.current) > effMaxHp(c)) c.hp.current = effMaxHp(c); // max HP halved
+  const slot = path.match(/^spell\.slots\.(\d)\.max$/);
+  if (slot) {
+    const s = c.spell.slots[slot[1]];
+    s.max = clamp(num(s.max), 0, 9); s.used = Math.min(s.used, s.max);
+    $('#pips-' + slot[1]).innerHTML = pipsHtml(c, +slot[1]);
+  }
+  save();
+  refreshDerived();
+  if (path === 'name') renderCharSelect();
+});
+// Re-render after a hit-die count or subclass is finished being edited
+sheet.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.bind === 'hp.current' && t.dataset.before !== undefined) {
+    const before = +t.dataset.before; delete t.dataset.before;
+    hpEdited(cur(), before); save(); renderSheet(); return;
+  }
+  if (t.dataset.hd || t.dataset.mi !== undefined || (t.dataset.inv !== undefined && t.dataset.f !== 'notes') || t.dataset.cmb || t.dataset.turn === 'move' || t.dataset.ws || (t.dataset.comp && !['notes', 'name'].includes(t.dataset.f)) || t.dataset.bind === 'inventory' || t.dataset.bind === 'proficiencies'
+      || /^classes\.\d+\.(subclass|level)$/.test(t.dataset.bind || '')) renderSheet();
+});
+
+// Roll from the sheet, applying advantage / disadvantage / auto-fail from conditions and exhaustion
+function rollFromSheet(el) {
+  const kind = el.dataset.kind;
+  if (!kind) return doRoll(el.dataset.roll, el.dataset.label, 0);
+  const c = cur(), m = kind === 'damage' ? {adv: [], dis: [], fail: []} : rollMods(c, kind);
+  if (m.fail.length) {
+    state.log.unshift({label: `${el.dataset.label} — automatic failure (${m.fail.join(', ')})`, expr: '', total: '✗', parts: [], nat: null, adv: 0, t: Date.now()});
+    saveSettings(); renderLog(); return;
+  }
+  // Ranged weapon attacks use up a piece of ammunition from the inventory
+  const atk = el.dataset.d === 'hit' ? c.attacks[+el.dataset.k] : null;
+  if (atk && !Inventory.useAmmo(c, atk)) return;
+  const b = Combat.bonus(c, kind), why = [...m.adv, ...m.dis, ...b.used.map(e => e.name)];
+  const expr = el.dataset.roll + (el.dataset.crit ? critExpr(b.expr) : b.expr);
+  const r = doRoll(expr, el.dataset.label + (why.length ? ` (${[...new Set(why)].join(', ')})` : ''), kind === 'damage' ? 0 : combineAdv(state.mode, m));
+  if (r) { Combat.consume(c, b.used); save(c); if (b.used.some(e => e.once)) renderSheet(); else if (atk) refreshDerived(); }
+  return r;
+}
+
+document.addEventListener('click', e => {
+  const r = e.target.closest('[data-roll]');
+  if (r && !r.disabled) { rollFromSheet(r); return; }
+  const a = e.target.closest('[data-action]');
+  if (a) act(a.dataset.action, a, e);
+});
+
+$('#diceGrid').addEventListener('contextmenu', e => {
+  const d = e.target.closest('.die'); if (!d) return;
+  e.preventDefault();
+  const k = d.dataset.k; state.pool[k] = Math.max(0, state.pool[k] - 1);
+  saveSettings(); renderDice();
+});
+$('#poolMod').addEventListener('input', e => { state.poolMod = num(e.target.value); saveSettings(); $('#poolText').innerHTML = esc(poolExpr()) || '<span class="hint">Pick some dice…</span>'; });
+$('#notation').addEventListener('keydown', e => { if (e.key === 'Enter') act('rollnotation'); });
+// A guide (creation or level-up) works on the character on screen: finish or cancel it first
+const guideOpen = () => document.body.classList.contains('lvl-open') || document.body.classList.contains('wiz-open');
+$('#charSel').addEventListener('change', e => {
+  if (document.body.classList.contains('lvl-open')) { e.target.value = state.currentId; return toast('Finish or cancel the level-up first.'); }
+  state.currentId = e.target.value; saveSettings(); renderSheet(); Safety.buttons(); });
+$('#importFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      const list = Array.isArray(data) ? data : data.characters || [data];
+      const added = list.map(x => ({...normalize(x), id: uid()}));
+      state.characters.push(...added);
+      added.forEach(c => save(c));
+      state.currentId = added[added.length - 1].id;
+      saveSettings(); renderAll(); toast(`Imported ${added.length} character${added.length === 1 ? '' : 's'}`);
+    } catch { toast('That file is not a valid character file'); }
+    e.target.value = '';
+  };
+  reader.readAsText(f);
+});
+
+function act(name, el, ev) {
+  const c = cur();
+  switch (name) {
+    case 'new': {
+      if (guideOpen()) { toast('Finish or close the guide that is open first.'); break; }
+      const n = blank(); state.characters.push(n); state.currentId = n.id;
+      save(n); saveSettings(); renderAll(); Wizard.open(n); break;
+    }
+    case 'delete':
+      if (guideOpen()) { toast('Finish or close the guide that is open first.'); break; }
+      if (!c || !confirm(`Delete ${c.name || 'this character'}?\n\nIts file is moved out of the Characters folder into "App files\\Deleted characters", so you can still recover it.`)) break;
+      dirty.delete(c.id);
+      api('/api/characters/delete/' + encodeURIComponent(c.id), {}).catch(() => toast('Could not delete the file'));
+      state.characters = state.characters.filter(x => x !== c);
+      state.currentId = state.characters[0]?.id ?? null;
+      saveSettings(); renderAll(); break;
+    case 'reload': flush().then(() => location.reload()); break;
+    case 'openfolder': api('/api/open-folder', {}).catch(() => toast('Could not open the folder')); break;
+    case 'import': $('#importFile').click(); break;
+
+    case 'skill': c.skills[el.dataset.k] = (c.skills[el.dataset.k] + 1) % 3; save(); refreshDerived(); break;
+    case 'cond': {
+      c.conditions[el.dataset.k] = !c.conditions[el.dataset.k];
+      if (!c.conditions[el.dataset.k]) delete c.condDur?.[el.dataset.k];
+      if (el.dataset.k === 'Unconscious' && c.conditions.Unconscious && Companions.shaped(c)) { Companions.revert(c, 'unconscious'); save(); renderSheet(); break; }
+      const hadConc = !!c.concentration;
+      Combat.onCondition(c, el.dataset.k, c.conditions[el.dataset.k]);
+      save(); if (hadConc && !c.concentration) renderSheet(); else { el.classList.toggle('on', c.conditions[el.dataset.k]); refreshDerived(); }
+      break;
+    }
+    case 'damage': case 'heal': {
+      let amt = Math.max(0, num($('#hpAmt').value));
+      if (!amt) { toast('Enter an amount first'); break; }
+      if (name === 'damage') {
+        const d = Extras.applyDamage(c, amt, $('#dmgType').value);
+        const h = Feats.reduceDamage(c, d.amt, $('#dmgType').value);
+        if (d.note || h.note) toast([d.note, h.note].filter(Boolean).join(' · '));
+        amt = h.amt;
+        takeDamage(c, amt, $('#dmgCrit').checked);
+      } else if (!healHp(c, amt)) break;
+      save(); renderSheet(); break;
+    }
+    case 'spendhd': {
+      const die = +el.dataset.k, g = hitDiceGroups(c).find(x => x.die === die);
+      if (!g || g.used >= g.total) { toast('No hit dice of that size left'); break; }
+      const e = doRoll(`1d${die}${fmt(mod(c, 'con'))}`, `Hit die d${die} (short rest)`);
+      const heal = Math.max(0, e.total), was = num(c.hp.current);
+      c.hdUsed[die] = g.used + 1;
+      if (healHp(c, heal) && was > 0) toast(`Healed ${heal} HP`);
+      save(); renderSheet(); break;
+    }
+    case 'deathsave': {
+      if (c.down.dead || c.down.stable || num(c.hp.current) > 0) { toast('Death saves are only rolled at 0 HP, while not stable'); break; }
+      // Rolled like a saving throw, so Bless and similar effects count
+      const e = rollFromSheet({dataset: {roll: '1d20', label: 'Death save', kind: 'save:death'}}); if (!e) break;
+      const n = e.nat, ds = c.deathSaves;
+      if (n === 20) { c.hp.current = 1; wake(c); toast('Natural 20! Back up with 1 HP'); }
+      else if (n === 1) ds.f = Math.min(3, ds.f + 2);
+      else if (e.total >= 10) ds.s = Math.min(3, ds.s + 1);
+      else ds.f = Math.min(3, ds.f + 1);
+      deathSaveResult(c);
+      save(); renderSheet(); break;
+    }
+    case 'ds': { const k = el.dataset.k, i = +el.dataset.i; c.deathSaves[k] = i < c.deathSaves[k] ? i : i + 1; if (num(c.hp.current) <= 0 && !c.down.dead) deathSaveResult(c); save(); renderSheet(); break; }
+    case 'stabilize': c.down.stable = true; c.deathSaves = {s: 0, f: 0}; logLine(`${c.name} is stable`, '🩹'); save(); renderSheet(); break;
+    case 'revive':
+      if (!confirm(`Bring ${c.name} back to life with 1 HP?`)) break;
+      c.down.dead = ''; c.hp.current = 1; wake(c); logLine(`${c.name} is back from the dead`, '✨'); save(); renderSheet(); break;
+    case 'slot': {
+      const s = c.spell.slots[el.dataset.k], i = +el.dataset.i;
+      s.used = i < s.used ? i : i + 1;
+      save(); $('#pips-' + el.dataset.k).innerHTML = pipsHtml(c, +el.dataset.k); break;
+    }
+    case 'longrest': {
+      if (c.down.dead) { toast('Your character is dead.'); break; }
+      if (num(c.hp.current) <= 0) { toast('You need at least 1 HP to benefit from a long rest.'); break; }
+      if (!confirm('Take a long rest? Restores HP and spell slots, recovers half your hit dice, resets death saves, and lowers exhaustion by 1.')) break;
+      Encounter.pass(c, 4800); // 8 hours: durations run down
+      if (c.exhaustion > 0) c.exhaustion--;
+      c.hp.current = effMaxHp(c); c.hp.temp = 0; c.deathSaves = {s: 0, f: 0};
+      c.spell.slots.forEach(s => s.used = 0); c.spell.pactUsed = 0;
+      // Regain up to half your total hit dice (minimum 1), biggest dice first
+      let regain = Math.max(1, Math.floor(num(c.level) / 2));
+      for (const g of hitDiceGroups(c)) { const r = Math.min(regain, g.used); c.hdUsed[g.die] = g.used - r; regain -= r; }
+      ClassActions.rest(c, 'long');
+      Companions.rest(c);
+      Feats.rest(c);
+      (c.extraSpells || []).forEach(s => s.used = 0);
+      save(); renderSheet(); toast('Rested and ready');
+      if (ClassRules.casters(c).some(e => e.prep && e.active) && confirm('Change your prepared spells for the day?')) SpellsUI.open(c, 'prep');
+      break;
+    }
+    case 'shortrest':
+      Encounter.pass(c, 600); // 1 hour
+      c.spell.pactUsed = 0; ClassActions.rest(c, 'short'); save(); renderSheet();
+      toast(ClassRules.pact(c) ? 'Pact magic slots restored. Spend hit dice below to heal.' : 'Spend hit dice below to heal.');
+      break;
+    case 'pactslot': { const i = +el.dataset.i; c.spell.pactUsed = i < num(c.spell.pactUsed) ? i : i + 1; save(); $('#pips-pact').innerHTML = pactPipsHtml(c); break; }
+    case 'autoslots': {
+      const s = ClassRules.slots(c);
+      c.spell.slots.forEach((x, i) => { x.max = s[i] || 0; x.used = Math.min(x.used, x.max); });
+      save(); renderSheet(); toast('Spell slots set from your class levels'); break;
+    }
+    case 'addclass': c.classes.push({name: '', subclass: '', level: 1, hd: 8}); syncClasses(c); save(); renderAll(); break;
+    case 'rmclass':
+      if (!confirm(`Remove ${c.classes[+el.dataset.k].name || 'this class'} from ${c.name}?`)) break;
+      c.classes.splice(+el.dataset.k, 1); syncClasses(c); save(); renderAll(); break;
+    case 'levelup': LevelUp.open(c); break;
+    case 'homebrew': Homebrew.open(); break;
+    case 'print': PrintSheet.open(); break;
+    case 'phone': Remote.open(); break;
+    case 'backups': Safety.openBackups(); break;
+    case 'undo': Safety.undo(); break;
+    case 'redo': Safety.redo(); break;
+    case 'dicefab': document.body.classList.toggle('dice-open'); break;
+    case 'rollpop': el.classList.remove('show'); break;
+    case 'acpanel': (c.ui ||= {}).acOpen = !c.ui.acOpen; save(); renderSheet(); break;
+    case 'concend': Combat.endConcentration(c); save(); renderSheet(); break;
+    case 'concsave': {
+      const dmg = num(prompt('How much damage did you take?', '10'));
+      if (dmg > 0) { Combat.damageCheck(c, dmg); save(); renderSheet(); }
+      break;
+    }
+    case 'effrm': c.effects.splice(+el.dataset.k, 1); save(); renderSheet(); break;
+    case 'effcancel': sheet.querySelector('.eff-custom').hidden = true; break;
+    case 'effcustom': {
+      const box = sheet.querySelector('.eff-custom'), v = k => box.querySelector(`[data-effc="${k}"]`).value.trim();
+      if (!v('name')) { toast('Give the effect a name'); break; }
+      c.effects.push({name: v('name'), atk: v('atk'), save: v('save'), check: v('check'), dmg: v('dmg'), ac: num(v('ac')), speed: num(v('speed')), init: num(v('init')),
+        adv: [...box.querySelectorAll('[data-effadv]:checked')].map(x => x.value), once: box.querySelector('[data-effc-once]').checked});
+      save(); renderSheet(); break;
+    }
+    case 'choose': Extras.openPicker(c, el.dataset.k); break;
+    case 'innateadd':
+      Rules.openSpells({have: new Set((c.extraSpells || []).map(s => s.name)), onAdd: sp => { Extras.addInnate(c, {name: sp.name, from: 'Feat / other'}); save(c); renderSheet(); }});
+      break;
+    case 'innatesugg': Extras.addInnate(c, {name: el.dataset.k, from: el.dataset.v, minLevel: +el.dataset.i}); save(); renderSheet(); break;
+    case 'innateall': Extras.raceSpellSuggestions(c).forEach(s => Extras.addInnate(c, s)); save(); renderSheet(); break;
+    case 'innateuse': { const s = c.extraSpells[+el.dataset.k]; s.used = s.used ? 0 : 1; save(); renderSheet(); break; }
+    case 'innaterm': c.extraSpells.splice(+el.dataset.k, 1); save(); renderSheet(); break;
+    case 'defcycle': Extras.cycleDefense(c, el.dataset.k); (c.ui ||= {}).defOpen = true; save(); renderSheet(); break;
+    case 'defrace': { const d = c.defenses ||= {resist: [], immune: [], vuln: []}; Extras.raceResist(c.race).forEach(t => { if (!d.resist.includes(t)) d.resist.push(t); }); save(); renderSheet(); break; }
+    case 'featedit': (c.ui ||= {}).featEdit = !c.ui.featEdit; save(); renderSheet(); break;
+    case 'cast': CastUI.open(c, el.dataset.k, {cls: el.dataset.cls || '', innate: el.dataset.innate !== undefined ? +el.dataset.innate : null}); break;
+    case 'mimode': MagicItems.mode(el.dataset.k); renderSheet(); break;
+    case 'resuse': { const k = el.dataset.k, i = +el.dataset.i; (c.resUsed ||= {})[k] = i < num(c.resUsed[k]) ? i : i + 1; save(); renderSheet(); break; }
+    case 'invadd': case 'invbuy': case 'invaddammo': case 'invimport': case 'invopen': case 'invqty': case 'invequip': case 'invrm': case 'invtrack':
+    case 'invattack': case 'invsell': case 'invrecover': case 'coinpay': case 'coinget': case 'cointidy': Inventory.act(c, name, el); break;
+    case 'encstart': case 'encinit': case 'encadd': case 'encrm': case 'encset': case 'encbegin': case 'encnext': case 'encprev': case 'encend':
+    case 'encmove': case 'encact': Encounter.act(c, name, el); break;
+    case 'featluck': case 'featadd': case 'featrm': Feats.act(c, name, el); break;
+    case 'tooladd': case 'toolprof': case 'toolrm': case 'langadd': case 'langrm': Profs.act(c, name, el); break;
+    case 'compadd': case 'compopen': case 'comprm': case 'compdmg': case 'compheal': case 'compcustom': case 'wsgo': case 'wsrevert': Companions.act(c, name, el); break;
+    case 'miadd': case 'mitrack': case 'mirm': case 'micast': case 'mirecharge': case 'mispell': case 'mispellrm': MagicItems.act(c, name, el); break;
+    case 'spellmenu': SpellsUI.open(c, 'learn'); break;
+    case 'prepmenu': SpellsUI.open(c, 'prep'); break;
+    case 'spellinfo': Rules.openSpells({show: el.dataset.k}); break;
+    case 'spellrm': c.spellbook.splice(+el.dataset.k, 1); save(); renderSpellbook(); break;
+    case 'spellprep': c.spellbook[+el.dataset.k].prepared = !c.spellbook[+el.dataset.k].prepared; save(); renderSpellbook(); break;
+    case 'insp': c.inspiration = Math.max(0, num(c.inspiration) + +el.dataset.k); save(); refreshDerived(); break;
+    case 'addatk': c.attacks.push(blankAttack()); save(); renderSheet(); break;
+    case 'delatk': c.attacks.splice(+el.dataset.k, 1); save(); renderSheet(); break;
+
+    case 'mode': state.mode = +el.dataset.k; saveSettings(); renderDice(); break;
+    case 'die': {
+      const k = +el.dataset.k;
+      if (ev?.shiftKey) { doRoll(`1d${k}`, `d${k === 100 ? '%' : k}`, k === 20 ? state.mode : 0); break; }
+      state.pool[k] = Math.min(99, state.pool[k] + 1); saveSettings(); renderDice(); break;
+    }
+    case 'rollpool': { const e = poolExpr(); if (!e) { toast('Pick some dice first'); break; } doRoll(e, 'Dice pool', state.mode); break; }
+    case 'clearpool': DICE.forEach(d => state.pool[d] = 0); state.poolMod = 0; saveSettings(); renderDice(); break;
+    case 'rollnotation': { const v = $('#notation').value.trim(); if (v) doRoll(v, v, state.mode); break; }
+    case 'clearlog': state.log = []; saveSettings(); renderLog(); break;
+  }
+}
+
+$('#classlist').innerHTML = Object.keys(CLASSES).map(k => `<option value="${k}">`).join('');
+// Wait until the rules data and helper scripts below have loaded
+window.addEventListener('DOMContentLoaded', () => load().then(() => {
+  const firstRun = !state.characters.length;
+  if (firstRun) { const c = blank(); state.characters.push(c); state.currentId = c.id; save(c); saveSettings(); }
+  document.body.insertAdjacentHTML('beforeend', MagicItems.datalist() + Inventory.datalist() + Companions.datalist());
+  Safety.init();
+  renderAll();
+  Remote.init();
+  if (firstRun) Wizard.open(cur());
+}).catch(() => {
+  document.querySelector('main').innerHTML = `<div class="card" style="margin:40px auto;max-width:520px;grid-column:1/-1">
+    <h3>Tracker isn't running</h3>
+    <p>This page needs its helper to read and save the <b>Characters</b> folder.</p>
+    <p>Close this tab and double-click <b>Start D&amp;D Tracker.bat</b> in your DND folder instead.</p></div>`;
+}));
+
+// SRD rules text for a feature: tries the full name, "Name: Class", then the part before any colon or bracket
+function featureText(full, cls = '') {
+  const T = RULES.featureText || {}, base = full.replace(/\s*\(.*?\)\s*$/, '').trim().toLowerCase(), short = base.split(/\s*[:—]/)[0].trim();
+  cls = String(cls).toLowerCase();
+  return T[`${cls}|${base}`] || T[base] || T[`${base}: ${cls}`] || T[`${cls}|${short}`] || T[short] || '';
+}
+// Features & Traits as expandable rows: SRD rules text where available, plus your own notes
+function featuresHtml(c) {
+  const lines = String(c.features || '').split('\n');
+  if (!lines.some(l => l.trim())) return '<div class="hint">No features yet. Click ✎ Edit text to add some.</div>';
+  let cls = '', out = '';
+  for (const raw of lines) {
+    const l = raw.trim(); if (!l) continue;
+    const head = l.match(/^—\s*(.+?)\s*—$/);
+    if (head) {
+      cls = (head[1].match(/^(\w+)/) || [])[1]?.toLowerCase() || '';
+      out += `<div class="sbk-lv">${esc(head[1])}</div>`; continue;
+    }
+    const item = l.match(/^[•*-]\s*(.+)$/);
+    if (!item) { out += `<div class="ca-note">${esc(l)}</div>`; continue; }
+    const full = item[1], label = full.replace(/^(Feature|Feat|Subclass):\s*/i, ''), name = label.split(/\s*[(—]/)[0].trim();
+    const text = featureText(label, cls);
+    const note = c.featNotes?.[name] || '';
+    out += `<details class="feat-row"><summary>${esc(full)}${text ? '' : ''}${note ? ' <span class="hint">📝</span>' : ''}</summary>
+      ${text ? `<div class="sp-desc feat-text">${esc(text).replace(/\n\n/g, '<br><br>')}<div class="hint">SRD 5.1, CC-BY-4.0</div></div>`
+        : '<div class="hint">This feature\'s full text isn\'t in the free SRD. Check your book, and keep your own summary below.</div>'}
+      <textarea data-featnote="${esc(name)}" rows="2" placeholder="Your notes (uses, how it works at your table…)">${esc(note)}</textarea></details>`;
+  }
+  return out;
+}
+
+// Multiclassing: is this spell already prepared / known by one of the character's other classes? → {cls, how} or null
+function otherClassSpell(c, name, cls) {
+  const cs = ClassRules.casters(c), mode = k => cs.find(e => e.cls === k)?.mode;
+  const hit = c.spellbook.find(s => s.name === name && (s.cls || c.cls) !== cls && (!s.level || s.prepared || mode(s.cls || c.cls) !== 'book'));
+  if (hit) return {cls: hit.cls || c.cls, how: !hit.level || mode(hit.cls || c.cls) === 'known' ? 'known' : 'prepared'};
+  const a = ClassRules.alwaysSpells(c).find(x => x.name === name && x.cls !== cls);
+  return a ? {cls: a.cls, how: 'always prepared'} : null;
+}
+const mcFlag = (c, name, cls) => { const o = otherClassSpell(c, name, cls); return o ? `<span class="mc-flag" title="Also ${o.how} as a ${esc(o.cls)} spell: having it twice uses up a spot on both lists">⚠ also ${esc(o.cls)}</span>` : ''; };
+function renderSpellbook() {
+  const c = cur(), el = $('#spellbook'); if (!el) return;
+  const casters = ClassRules.casters(c), multi = casters.length > 1;
+  const list = c.spellbook.map((s, i) => ({...s, i})).sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
+  // Known casters (Bard, Sorcerer, Warlock, Ranger...) always have their spells ready; others prepare them
+  const marker = s => {
+    const e = casters.find(x => x.cls === (s.cls || c.cls));
+    if (!s.level) return '<span class="pipbtn" title="Cantrip: always ready">✦</span>';
+    if (e && e.mode === 'known') return '<span class="pipbtn" title="Known spell: always ready">✦</span>';
+    return `<button class="pipbtn" data-action="spellprep" data-k="${s.i}" title="${s.prepared ? 'Prepared' : 'Not prepared'} (click to toggle, or use ✔ Prepare)">${s.prepared ? '●' : '○'}</button>`;
+  };
+  // Subclass spells (always prepared, free) join the list; magic-item spells get their own group
+  const always = ClassRules.alwaysSpells(c).filter(a => !list.some(s => s.name === a.name))
+    .map(a => ({...a, always: true}));
+  const all = [...list, ...always].sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
+  const items = MagicItems.spells(c);
+  const row = s => s.always
+    ? `<div class="sbk-row"><span class="pipbtn" title="Always prepared (${esc(s.from)}): doesn't count against your limit">★</span>
+        <button class="sbk-name" data-action="spellinfo" data-k="${esc(s.name)}">${esc(s.name)}</button><span class="sbk-cls" title="${esc(s.from)}">${esc(s.from.split(' · ')[0])}</span>
+        <button class="small cast-btn" data-action="cast" data-k="${esc(s.name)}" data-cls="${esc(s.cls)}" title="Cast">▶</button></div>`
+    : `<div class="sbk-row ${s.level && !s.prepared && marker(s).includes('○') ? 'unprepared' : ''}">
+      ${marker(s)}
+      <button class="sbk-name" data-action="spellinfo" data-k="${esc(s.name)}">${esc(s.name)}</button>
+      ${multi && s.cls ? `<span class="sbk-cls">${esc(s.cls)}</span>` : ''}${multi ? mcFlag(c, s.name, s.cls || c.cls) : ''}
+      <button class="small cast-btn" data-action="cast" data-k="${esc(s.name)}" data-cls="${esc(s.cls || '')}" data-i="${s.i}" title="Cast">▶</button>
+      <button class="small bad" data-action="spellrm" data-k="${s.i}" title="Remove">✕</button>
+    </div>`;
+  el.innerHTML = (all.length ? all.map((s, k) => `
+    ${k === 0 || all[k - 1].level !== s.level ? `<div class="sbk-lv">${s.level ? Rules.ordinal(s.level) + ' level' : 'Cantrips'}</div>` : ''}${row(s)}`).join('')
+    : '<div class="hint">No spells yet. Click “📖 Choose spells” to pick from your class lists.</div>')
+    + (items.length ? `<div class="sbk-lv">From magic items</div>${items.map(s => `<div class="sbk-row"><span class="pipbtn" title="Cast from ${esc(s.item)}">◈</span>
+        <button class="sbk-name" data-action="spellinfo" data-k="${esc(s.name)}">${esc(s.name)}</button>
+        <span class="sbk-cls">${esc(s.item)}${s.cost ? ` · ${s.cost} ch` : ''}</span></div>`).join('')}` : '')
+    + Extras.innateHtml(c)
+    + (always.length ? '<div class="hint" style="margin-top:6px">★ always prepared from your subclass · ✦ always ready · ● prepared</div>' : '');
+}
+</script>
+<script src="rules-data.js"></script>
+<script src="rules-ui.js"></script>
+<script src="class-rules.js"></script>
+<script src="homebrew.js"></script>
+<script src="homebrew-ui.js"></script>
+<script src="class-actions.js"></script>
+<script src="combat.js"></script>
+<script src="char-extras.js"></script>
+<script src="cast-ui.js"></script>
+<script src="magic-items.js"></script>
+<script src="inventory.js"></script>
+<script src="encounter.js"></script>
+<script src="companions.js"></script>
+<script src="profs.js"></script>
+<script src="feats.js"></script>
+<script src="print-classic.js"></script>
+<script src="print.js"></script>
+<script src="remote.js"></script>
+<script src="safety.js"></script>
+<script src="a11y.js"></script>
+<script src="names.js"></script>
+<script src="wizard.js"></script>
+<script src="spells-ui.js"></script>
+<script src="levelup.js"></script>
+</body>
+</html>

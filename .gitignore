@@ -1,0 +1,22 @@
+# Personal data: never pushed
+Characters/
+Backups/
+Homebrew/
+Share/
+App files/Deleted characters/
+App files/Device settings/
+App files/settings.json
+App files/network.json
+
+# Scraped wiki pages (copyrighted page text; only facts go into rules-data.js). Rebuild locally with fetch.py.
+Dev tools/wiki-cache/
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.pyc
+
+# Local working notes
+HANDOFF.md
